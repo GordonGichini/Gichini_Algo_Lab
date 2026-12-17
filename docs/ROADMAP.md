@@ -1,0 +1,39 @@
+# Roadmap
+
+Development proceeds in dependency order. A milestone is complete only with working functionality, relevant tests, observed evidence, documentation, known limitations, and acceptance criteria met.
+
+## Phase 1 — data infrastructure
+
+1. **M0 — Export and validate V75 historical data**: inspect history coverage for W1, D1, H4, H1, M15; export reproducible OHLC; report gaps and quality; design Deriv API ingestion.
+2. Preserve source data and metadata, use consistent UTC timestamps, and handle gaps, duplicates, malformed rows, and out-of-order observations.
+
+## Phase 2 — market intelligence
+
+3. **M1 — Clean signal-only EA foundation**: confirm compile, initialization, symbol properties, candle detection, and absence of order submission.
+4. **M2 — Independent multi-timeframe data contexts**.
+5. **M4 — Market structure and liquidity foundation** with explicit, explainable rules.
+6. **M5 — AMD state machine**, only after its inputs and definitions are sufficiently specified.
+7. **M6 — Liquidity sweeps, FVGs, and CE** with lifecycle and expiry rules.
+8. **M7 — Explainable signal generation and validation**.
+9. **M3 — Hypothetical risk calculator** (Jira sequence dependency should be checked against implementation dependencies; no live execution).
+10. **M8 — Virtual trade tracking**.
+
+## Phase 3 — contract intelligence
+
+Build independent evaluators for Rise/Fall, Higher/Lower, Touch/No Touch, Matches/Differs, and Accumulators from verified contract mechanics and actual quotes.
+
+## Phase 4 — quantitative validation
+
+Add replay/backtesting, walk-forward and out-of-sample evaluation, sensitivity analysis, and realistic execution assumptions. Prevent look-ahead bias and report expectancy, drawdown, risk, and uncertainty.
+
+## Phase 5 — risk and execution
+
+Develop hypothetical exposure and simulated execution controls. Keep binary-style stake calculations distinct from MT5 volume calculations. Live orders remain disabled pending validation and separate explicit authorization.
+
+## Phase 6 — product development
+
+Only after analytical validation, consider dashboards, signal reporting, portfolio monitoring, MT5 integration, and productization.
+
+## Current gate
+
+Finish the M1 M15 candle observation and compile evidence. Then implement the smallest M0 OHLC exporter and coverage/quality report. Do not start AMD implementation before data readiness and explicit rule definitions.
