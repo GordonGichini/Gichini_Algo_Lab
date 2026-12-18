@@ -2,27 +2,30 @@
 
 ## Evidence recorded
 
-- Repository EA source SHA-256 matches the source in the active MT5 Experts directory: `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860`.
-- Existing active-terminal logs record `Pulse75` loaded on `Volatility 75 Index,D1`, successful initialization, and the symbol properties listed in `PROJECT_STATUS.md`.
-- Source inspection found no trading/order submission calls.
-- This repository source has not yet been independently compiled during this baseline. A pre-existing `.ex5` is not compile evidence.
-- No new-candle log has been verified. No automated test suite exists yet.
+- User reports that M1 passed: fresh source compile, deployment, V75 M15 attachment, initialization, symbol-specification retrieval, and observed new-candle log. Runtime artifacts were not attached in this task.
+- EA source remains unchanged and signal-only.
+- MetaEditor compilation of `PULSE75_ExportHistory.mq5`: 0 errors, 0 warnings, 1.515 seconds (active MetaEditor; 2026-12-18). The generated `.ex5` is ignored by Git.
+- Python validator fixture tests: 4 passed. Python syntax compilation passed using a `/tmp` bytecode cache.
+- Public Deriv WebSocket smoke checks: active symbol matched `R_75`; two count=10 history pages returned 10 each with no overlap for the tested cursor; live tick subscription returned R_75 and was forgotten.
+- These checks do not replace an actual MT5 export, full-history coverage review, or production tick pagination tests.
 
-## M1 manual validation checklist
+## Compile and run the M0 exporter
 
-1. Open the repository source `MQL5/Experts/Pulse75.mq5` in MetaEditor. Compile it with the active MT5 MetaEditor. Confirm the compile output reports **0 errors**; note warnings and preserve the output or log. Check that the resulting `.ex5` timestamp corresponds to this compile.
-2. In MT5, use **File → Open Data Folder** to locate the active terminal's `MQL5/Experts` directory. Copy the freshly compiled `Pulse75.mq5` and matching `.ex5` there. Do not deploy a stale binary. Refresh Navigator (or restart MT5 if needed).
-3. Open the exact `Volatility 75 Index` M15 chart. Attach PULSE75 from Navigator. Keep algorithmic trading disabled if desired; this EA has no order-submission code. Confirm Inputs and chart context are for the intended chart.
-4. Open **Toolbox → Experts**. Confirm `PULSE75 v0.1 INITIALIZING`, `Operating mode: SIGNAL ONLY`, the symbol and `PERIOD_M15`, `SYMBOL SPECIFICATIONS`, and `PULSE75 INITIALIZED SUCCESSFULLY`. Record the time and preserve the log evidence.
-5. Leave the chart connected until the next M15 bar begins. Confirm a `New candle detected:` entry appears in Experts after that boundary. Do not claim this check passed until the line is observed.
-6. Record the terminal build, source hash, compile result, chart symbol/timeframe, initialization lines, candle line, and any errors. Confirm no positions or orders were submitted.
+1. Open `MQL5/Scripts/PULSE75_ExportHistory.mq5` in MetaEditor associated with the active terminal. Compile; confirm 0 errors, record warnings, and save the compiler output.
+2. Use MT5 **File → Open Data Folder → MQL5 → Scripts**. Copy the exporter `.mq5` and its compiled `.ex5` there, then refresh Navigator.
+3. Open a `Volatility 75 Index` chart. Run the script from Navigator → Scripts. Leave `InpSymbol` blank to use the chart symbol, or set an exact terminal symbol. Start with a manageable `InpRequestedBars` (default 5000); leave `InpIncludeCurrentBar=false`.
+4. Review **Toolbox → Experts** for each timeframe's status, requested/returned/exported counts, warnings, and the final completion message.
+5. Files appear under **File → Open Data Folder → MQL5 → Files → PULSE75 → exports**. Expected: `<symbol>_<PERIOD>.csv` for W1, D1, H4, H1, M15, M1, and `<symbol>_metadata.csv`. Copy the files for analysis; the script does not write into this repository.
+6. Validate each candle file from the repository root using `python3 tools/validate_export.py path/to/file.csv`. Save JSON output and the metadata with the dataset outside Git.
 
-## M0 exporter acceptance checks (planned)
+## Automated validator fixture tests
 
-- Unit checks for CSV schema, timestamp parsing, OHLC invariants, numeric bounds, duplicate detection, strict ordering, and deterministic formatting.
-- Integration check against MT5 `CopyRates` for each requested timeframe and exact symbol, including empty/partial-history behavior and copy errors.
-- Coverage report includes requested/actual first and last timestamps, count, candidate gaps under a documented calendar, duplicate/malformed counts, and source metadata.
-- Fixture tests include missing candles, duplicates, malformed rows, out-of-order rows, and a valid export. No synthetic candles are added.
-- Repeat export comparison checks reproducibility and records history revisions rather than silently overwriting evidence.
+Run `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v`. Result on 2026-12-18: **4 tests passed**. Fixtures cover valid rows/candidate gaps, duplicates/out-of-order timestamps, invalid OHLC/non-numeric values, and a header mismatch. Run `PYTHONPYCACHEPREFIX=/tmp/pulse75-pycache python3 -m py_compile tools/validate_export.py` to check syntax without adding bytecode to the repository.
 
-No M0 exporter or tests have been implemented or run yet.
+## Remaining integration checks
+
+- Run the compiled script in active MT5 and record exact Experts output.
+- Exercise successful, partial, empty, delayed synchronization, and file-error cases in MT5.
+- Inspect the real CSV header, precision, current-bar exclusion, metadata, and all quality counters.
+- Run the validator on actual exports and preserve coverage evidence. No completeness claim until history coverage is established.
+- Repeat an export to assess row reproducibility while accounting for possible broker history revisions.

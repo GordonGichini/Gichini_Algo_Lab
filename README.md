@@ -4,25 +4,29 @@ PULSE75 is a quantitative research project for Deriv synthetic markets. Volatili
 
 ## Current status
 
-- The EA source is in `MQL5/Experts/Pulse75.mq5` and matches the source in the active MT5 installation by SHA-256.
-- Existing MT5 logs record attachment to Volatility 75 Index on D1 and successful initialization, including symbol specifications.
-- New-candle logging and a fresh compile from this repository source still need independent verification.
-- M0 historical coverage review and OHLC export are not implemented.
+- The user reports the M1 smoke test passed: fresh compile, V75 M15 attachment, initialization, symbol-property retrieval, and new-candle logging.
+- M0 exporter v0.1 is implemented and compiled by MetaEditor with 0 errors and 0 warnings; real terminal export is pending.
+- The exact MT5 chart symbol is `Volatility 75 Index`; historical coverage remains unknown.
 
 See [Project status](docs/PROJECT_STATUS.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md), [Testing](docs/TESTING.md), and [Next session](docs/NEXT_SESSION.md).
 
 ## Repository layout
 
 ```text
-MQL5/Experts/Pulse75.mq5    Signal-only EA foundation
-docs/                       Project status, design, and validation notes
+MQL5/Experts/Pulse75.mq5                Signal-only EA foundation
+MQL5/Scripts/PULSE75_ExportHistory.mq5  Standalone OHLC history exporter
+tools/validate_export.py                Offline CSV validator
+tests/test_validate_export.py            Validator fixture tests
+docs/                                     Project status and engineering notes
 ```
 
 Generated `.ex5` files, logs, secrets, virtual environments, and raw or processed market datasets are excluded by `.gitignore`. Do not commit credentials or large market data.
 
-## Compile and install
+## Compile and run the exporter
 
-Open `MQL5/Experts/Pulse75.mq5` in MetaEditor and compile it. Confirm the Toolbox reports 0 errors (record warnings as well). Follow the detailed M1 checklist in [Testing](docs/TESTING.md) to deploy that compiled source to the active MT5 Experts directory, attach it to a V75 M15 chart, and verify initialization and the next candle log. Do not treat the pre-existing `.ex5` file as proof that this repository source was freshly compiled.
+Open `MQL5/Scripts/PULSE75_ExportHistory.mq5` in the active MetaEditor and compile it. Copy the source and compiled `.ex5` into the active terminal's `MQL5/Scripts` directory, refresh Navigator, then run it from a `Volatility 75 Index` chart. Instructions are in [Testing](docs/TESTING.md).
+
+Files are written inside the terminal sandbox at `MQL5/Files/PULSE75/exports/`, one CSV per timeframe plus a metadata CSV. Use **File → Open Data Folder** in MT5 to retrieve them. Validate a CSV with `python3 tools/validate_export.py path/to/export.csv`.
 
 ## Development principles
 

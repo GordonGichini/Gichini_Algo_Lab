@@ -2,15 +2,15 @@
 
 ## Objective
 
-Finish the M1 evidence gate without changing EA behavior, then begin M0 data reconnaissance.
+Compile and run the M0 exporter in active MT5, then record actual history coverage and validation evidence.
 
 ## First action
 
-Compile `MQL5/Experts/Pulse75.mq5` in the active MetaEditor and record the compiler result. Follow all steps in `TESTING.md` to deploy that exact build to the active terminal, attach it to `Volatility 75 Index` M15, and observe a new M15 candle in the Experts log.
+The exporter compiled with 0 errors and 0 warnings. Deploy the source and compiled binary into the active terminal's `MQL5/Scripts`, run on `Volatility 75 Index` with a modest bar count, validate all generated CSVs, and retain Experts log, metadata, and validator JSON.
 
-## After M1 evidence
+## After the first export
 
-Inspect MT5 history availability for W1, D1, H4, H1, and M15. Record first/last timestamps and counts, note terminal/server timestamp conventions, and identify gaps without assuming that returned history is complete. Then choose the smallest exporter implementation and test plan.
+Inspect coverage and candidate gaps for W1, D1, H4, H1, M15, and diagnostic M1. Verify the timestamp basis. The official public API lookup returned `R_75` for `Volatility 75 Index`; begin a separate ingestion design only after the MT5 coverage report is captured. Keep MT5/API datasets separate pending reconciliation.
 
 ## Constraints
 
