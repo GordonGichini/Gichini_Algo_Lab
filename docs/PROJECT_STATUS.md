@@ -6,8 +6,8 @@ Last updated: 2026-12-19 (Africa/Nairobi project context).
 
 - Canonical repository: `~/Projects/PULSE75`.
 - Working branch: `feat/m0-historical-pagination`.
-- Initial repository commits are local; there is no configured Git remote.
-- GitHub API access succeeded as `RichGor-hub` when network access was allowed; an exact `PULSE75` repository was not found, and no remote has been created. Repository visibility is awaiting the user's preference.
+- Remote: `origin` → `https://github.com/GordonGichini/Gichini_Algo_Lab.git`.
+- Current implementation commit: `f6a31c9`; PR #1 is open against `main`. Do not merge until requested.
 - EA SHA-256: `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860`; matches the retained MT5 installation exactly.
 - EA source was not modified. It remains signal-only; source inspection found no order submission or position modification calls.
 
@@ -33,7 +33,8 @@ Passed according to the user's prior MT5 report: fresh compile, attach to V75 M1
 - Validator now distinguishes structure from retrieval status and coverage, checks multiple pages and checkpoint/page compatibility.
 - MetaEditor compilation: 0 errors and 0 warnings (2026-12-19).
 - Python tests: 16 passed; syntax compilation and `git diff --check` passed.
-- No fresh run of the new pagination code has been performed. MT5 is not running, so active Data Folder verification and deployment are outstanding. Resume runtime behavior is not independently confirmed.
+- No fresh run of the new pagination code has been performed. MT5 is not running, and the active Data Folder cannot be confirmed through **File → Open Data Folder**. Resume runtime behavior is not independently confirmed.
+- Review follow-up: synchronized empty pages after prior progress now terminate as `NO_PROGRESS` rather than a generic synchronized partial result.
 
 ### Remaining delivery and milestone work
 

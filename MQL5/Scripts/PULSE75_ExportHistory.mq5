@@ -438,7 +438,10 @@ void ExportTimeframe(const string symbol,const ENUM_TIMEFRAMES period,const int 
       if(best_count<=0)
         {
          if(local_boundary) { boundary=true; termination="terminal_series_boundary"; }
-         else { termination=(stats.synchronized_after ? "empty_page" : "sync_unresolved"); sync_unresolved=!stats.synchronized_after; }
+         else if(stats.synchronized_after && stats.returned>0)
+           { termination="no_progress_empty_page"; no_progress=true; }
+         else
+           { termination=(stats.synchronized_after ? "empty_page" : "sync_unresolved"); sync_unresolved=!stats.synchronized_after; }
          break;
         }
       if(!page_synced) { termination="sync_unresolved"; sync_unresolved=true; break; }

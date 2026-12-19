@@ -10,7 +10,7 @@ Resume from an intentionally interrupted run with identical settings; then chang
 
 ## Source delivery
 
-The authenticated account is `RichGor-hub`; no exact `PULSE75` repository exists under it. Confirm repository visibility, then create the intended repository, set origin, commit the local feature branch, push, and open a pull request after MT5 runtime tests are verified. Jira issue G1CH1N1-38 also needs an evidence update; do not close M0.
+Implementation commit `f6a31c9` is on `feat/m0-historical-pagination`, tracking `origin/feat/m0-historical-pagination`; PR #1 is open against `main`. Review any follow-up commit locally and do not push it until the user has reviewed the summary and confirmed. Do not merge PR #1. Jira issue G1CH1N1-38 also needs an evidence update; do not close M0.
 
 ## Constraints
 
