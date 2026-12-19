@@ -1,32 +1,47 @@
 # Project status
 
-Last updated: 2026-12-18 (Africa/Nairobi project context).
+Last updated: 2026-12-19 (Africa/Nairobi project context).
 
-## Repository baseline
+## Repository
 
 - Canonical repository: `~/Projects/PULSE75`.
-- Branch: `main`; an initial local baseline commit exists. No remote was created or pushed.
-- `MQL5/Experts/Pulse75.mq5` SHA-256 matches the source under the active MT5 installation (`~/.wine/drive_c/Program Files/MetaTrader 5/MQL5/Experts/Pulse75.mq5`): `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860`.
-- No EA source changes were made during this audit.
+- Working branch: `feat/m0-historical-pagination`.
+- Initial repository commits are local; there is no configured Git remote.
+- GitHub API access succeeded as `RichGor-hub` when network access was allowed; an exact `PULSE75` repository was not found, and no remote has been created. Repository visibility is awaiting the user's preference.
+- EA SHA-256: `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860`; matches the retained MT5 installation exactly.
+- EA source was not modified. It remains signal-only; source inspection found no order submission or position modification calls.
 
-## M1 — signal-only EA foundation — passed per user-provided smoke-test evidence
+## M1 — signal-only EA foundation
 
-The user reports fresh repository-source compilation, deployment to the active terminal, attachment to `Volatility 75 Index` M15, successful initialization, symbol-specification retrieval, and an observed new-candle log. Detailed log artifacts were not attached in this task. The EA remains signal-only and its source was not modified for M0.
+Passed according to the user's prior MT5 report: fresh compile, attach to V75 M15, initialization, symbol specification retrieval, and new-candle detection. Detailed logs were not attached for independent verification.
 
-## M0 — historical data foundation
+## M0 — historical data infrastructure
 
-- Exact observed MT5 symbol name: `Volatility 75 Index`.
-- Exporter v0.1 is implemented for W1, D1, H4, H1, M15, and diagnostic M1.
-- Offline CSV validator and fixture tests are implemented.
-- MetaEditor compile: passed, 0 errors and 0 warnings (active terminal MetaEditor; 2026-12-18).
-- Python fixture tests: 4 passed.
-- Actual MT5 exports/validation: pending; no MT5 terminal process was running during this implementation, and no dataset was created.
-- Historical coverage by timeframe: not yet evaluated; no complete-history claim.
-- Current Deriv public API researched and queried: `active_symbols` matched exact name `Volatility 75 Index` to API identifier `R_75` (pip size 0.0001). A small `ticks_history` request returned 10/10, a second older page returned 10/10 with no overlap when `end` was set to one second before the prior page's oldest epoch, and a `ticks` subscription returned a tick for `R_75`. These are interface smoke checks, not historical coverage evidence or an API ingestor.
-- Jira G1CH1N1-38 remains in progress; no Jira operation was performed.
+### Latest real export (pre-pagination exporter)
 
-M0 remains incomplete until exporter compilation, real exports, validator results, and coverage evidence are recorded.
+- Export completed at broker-server time `2026.12.19 05:19:42` (file timestamps around 08:19 local).
+- Symbol: `Volatility 75 Index`; current candle excluded by exporter configuration.
+- All six CSVs pass current offline structural validation: zero duplicates, order violations, malformed/invalid OHLC rows, epoch/text mismatches, and candidate gaps.
+- Series synchronization after retrieval was true for all six timeframes.
+- W1/D1 returned synchronized short pages (415 and 2,909). H4/H1/M15/M1 each returned only the 5,000-row request cap. The dataset remains incomplete or coverage-unknown.
+- Counts, coverage ranges, series boundaries, and SHA-256 hashes are in [the M0 export report](research/M0_V75_EXPORT_2026-12-19.md). The exports are outside Git.
 
-## Other milestones
+### Pagination implementation state
 
-M2–M9 and strategy/contract phases remain unimplemented. Do not mark them complete based on architecture or documentation alone.
+- Added bounded backwards page retrieval, retry controls, duplicate/order/quality guards, temporary finalization, page files, and configuration-bound resume state.
+- Added per-timeframe boundary, page, retry, and completion metadata.
+- Validator now distinguishes structure from retrieval status and coverage, checks multiple pages and checkpoint/page compatibility.
+- MetaEditor compilation: 0 errors and 0 warnings (2026-12-19).
+- Python tests: 16 passed; syntax compilation and `git diff --check` passed.
+- No fresh run of the new pagination code has been performed. MT5 is not running, so active Data Folder verification and deployment are outstanding. Resume runtime behavior is not independently confirmed.
+
+### Remaining delivery and milestone work
+
+- Fresh MT5 multi-page test and resume run; verify page transitions and the six timeframe results.
+- Create/use the intended GitHub repository after visibility is confirmed, then set origin, commit, and push the feature branch.
+- Jira G1CH1N1-38 status/evidence update. Jira tools were unavailable after the connection retry prompt in this turn, so no issue change is claimed.
+- M0 remains open until a fresh export and coverage report are reviewed.
+
+## Later milestones
+
+M2–M9 and broader Deriv platform phases remain unimplemented. Do not mark them complete based on plans or documentation.

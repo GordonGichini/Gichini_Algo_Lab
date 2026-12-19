@@ -2,45 +2,54 @@
 
 ## Current implementation
 
-`MQL5/Experts/Pulse75.mq5` is a single signal-only EA foundation. `OnInit` logs chart context and selected symbol properties, stores the current chart bar time, and reports successful initialization. `OnTick` compares the current chart bar time with the stored time and logs a new candle. The code does not yet implement signal rules, risk calculations, virtual positions, multi-timeframe contexts, or order submission.
+`MQL5/Experts/Pulse75.mq5` is a single signal-only EA foundation. It logs chart context and selected symbol properties, initializes the current chart bar time, and logs new candles. It does not implement strategy rules, risk calculations, virtual positions, multi-timeframe contexts, or broker orders. It remains independent from the exporter.
 
-## M0 MT5 history exporter v0.1
+## M0 MT5 history exporter v1.1
 
-`MQL5/Scripts/PULSE75_ExportHistory.mq5` is independent from the EA. It defaults to the chart symbol, supports an explicit symbol override, and processes W1, D1, H4, H1, M15, and diagnostic M1 independently. Requested bars are configurable and capped at 100,000 per timeframe. Retry count/delay are bounded. The default positional start is 1, excluding the unfinished current candle.
+`MQL5/Scripts/PULSE75_ExportHistory.mq5` is a separate script for W1, D1, H4, H1, M15, and diagnostic M1. It defaults to the chart symbol and can take a symbol override. Default inputs are:
 
-The script checks series synchronization and calls `CopyRates`. MT5 places the oldest copied bar at the start of physical memory; the exporter writes that order after validating timestamps and OHLC. One timeframe failure does not stop the remaining exports. Each deterministic file is overwritten per symbol/timeframe. CSV header:
+| Input | Default | Bound/meaning |
+|---|---:|---|
+| `InpRequestedBars` | 5,000 | Initial/latest page size |
+| `InpBatchSize` | 1,000 | Each older page size |
+| `InpMaxPagesPerTimeframe` | 20 | Includes the initial page; maximum 100 |
+| `InpRetryCount` | 3 | Attempts per page; maximum effective value 10 |
+| `InpRetryDelayMs` | 1,000 | Delay between attempts; maximum effective value 10,000 ms |
+| `InpIncludeCurrentBar` | false | First request starts at bar position 1 by default |
+| `InpEnablePagination` | true | Set false for a single initial page |
+| `InpMaxTotalBars` | 20,000 | Per-timeframe cap; hard maximum 100,000 |
+| `InpResumeExisting` | true | Resume only an exact matching checkpoint |
+
+The first page uses the positional `CopyRates` overload to retrieve the most recent closed bars. Older pages use the date-and-count overload with a cursor one second earlier than the accumulated earliest candle. MQL5 documents that this overload returns bars with open times less than or equal to the supplied start date, and that copied data is laid out oldest-first in physical array memory. After each page, the exporter checks synchronization, validates strict page chronology and OHLC fields, rejects overlapping/non-progressing pages, and checkpoints the page before advancing the cursor. [CopyRates reference](https://www.mql5.com/en/docs/series/copyrates)
+
+A short page does not automatically mean the broker boundary. The exporter retries while synchronization/history loading remains unresolved. It marks an available boundary only when a synchronized page remains at the timeframe-specific `SERIES_FIRSTDATE` across repeated observations. An empty request just before an observed local first date is also retried. `SERIES_SERVER_FIRSTDATE` and `SERIES_TERMINAL_FIRSTDATE` are symbol-wide dates, not per-timeframe coverage evidence; `SERIES_FIRSTDATE` is the timeframe-specific local series boundary. [SeriesInfoInteger reference](https://www.mql5.com/en/docs/series/SeriesInfoInteger), [series property definitions](https://www.mql5.com/en/docs/constants/tradingconstants/enum_series_info_integer)
+
+### Resume and finalization
+
+Completed pages are stored under `MQL5/Files/PULSE75/exports/resume/`, separately by symbol, timeframe, and page number. A key/value state file records exporter version, symbol/timeframe, all retrieval-affecting settings, page count, total rows, cursor, synchronization, attempts, retries, page boundaries, and errors. On resume, the exporter checks the configuration, each page file's schema/values/order, page count, accumulated rows, and exact cursor. Incompatible state returns `RESUME_STATE_INCOMPATIBLE` without silently mixing data. Orphan page files not referenced by the state are ignored and can be overwritten by the next attempt.
+
+Final CSVs are written to a temporary file and renamed only after a configured cap or the observed terminal-series boundary is reached. Unresolved, empty, no-progress, or data-warning runs write `.partial.csv` and retain checkpoint files. Final statuses distinguish `COMPLETE_TO_AVAILABLE_BOUNDARY`, `COMPLETE_TO_CONFIGURED_LIMIT`, `PARTIAL_HISTORY_SYNCHRONIZED`, `SYNC_UNRESOLVED`, `NO_PROGRESS`, `PARTIAL_WITH_DATA_WARNINGS`, `RESUME_STATE_INCOMPATIBLE`, and `FAILED`. Configured-limit completion is not a claim of complete history. Available-boundary completion is limited to the currently available terminal series, not a guarantee of all broker-server history.
+
+Per-timeframe metadata includes requested/actual bars, page count, average/maximum page size, page boundary summary, retry/error data, synchronization before/after, timeframe/server/terminal first dates, series bar count, last bar date, current-bar configuration, boundary scope, termination reason, quality checks, and warnings.
+
+Output header:
 
 `symbol,timeframe,timestamp_epoch,timestamp_server,open,high,low,close,tick_volume,spread,real_volume`
 
-Prices use actual symbol digits. The epoch is the MT5 datetime count in seconds; the accompanying `timestamp_server` string is kept in the platform's broker-server basis. No UTC conversion is applied or implied. Files are written in the MT5 sandbox at `MQL5/Files/PULSE75/exports/`; a consistent three-column metadata CSV records symbol properties, account properties, execution time, requested/returned/exported counts, endpoints, quality counters, completion status, and warnings. Unavailable properties are explicitly labeled.
+Prices use symbol digits. Timestamp text remains MT5 broker-server time. `timestamp_epoch` preserves the MT5 datetime integer representation; no UTC conversion is applied or implied. `real_volume=0` is preserved where supplied.
 
-`real_volume` is copied from the MT5 rate record without inference; zero is preserved when the source provides no real-volume value.
+The implementation compiles with MetaEditor at 0 errors and 0 warnings. It has not yet been deployed and run in MT5 after the pagination changes. Runtime page transitions, checkpoint recovery, and historical boundary classifications remain to be verified with a fresh export.
 
-The script flags intervals longer than a nominal period as candidate gaps for investigation; it does not decide whether a gap is a closure or missing history. A bounded request is a sample, not proof of full history. Partial copies and synchronization issues are surfaced in metadata and the Experts log.
+## Offline validation
 
-`tools/validate_export.py` checks schema, parseability, OHLC invariants, positive finite prices, nonnegative volume/spread fields, symbol/timeframe consistency, duplicate timestamps, chronological ordering, and candidate gaps. Duplicate timestamps and non-increasing order fail validation. Candidate gaps are reported for review and do not fail validation. It does not infer market closures.
+`tools/validate_export.py` checks exact CSV schema, finite positive prices, OHLC invariants, nonnegative volume/spread, symbol/timeframe consistency, epoch/text encoding, duplicate timestamps, order, and candidate gaps. `validate_pages` checks per-page structure, newest-to-oldest ordering, progress, overlaps, candidate gaps across boundaries, short pages, and empty pages. `validate_resume_state` checks required checkpoint keys, configuration compatibility, page count, page-file validity, accumulated row count, and cursor alignment.
 
-## Validation design
+Structural validity, retrieval status, and historical coverage are separate outputs. A candidate gap is a timestamp jump greater than the nominal period; it may reflect market/session behavior and is not automatically a missing candle. Zero candidate gaps do not prove completeness. A `COMPLETE_TO_CONFIGURED_LIMIT` result is complete only to a configured cap; an observed terminal-series boundary is not necessarily the broker's full history boundary.
 
-- **Malformed records:** enforce the exact schema, parse every timestamp and numeric field, reject non-finite values, and require `low <= min(open,close) <= max(open,close) <= high`; volume/spread must parse and be nonnegative where semantics allow.
-- **Duplicate timestamps:** require one row per `(symbol,timeframe,candle_time)`; report and fail validation on duplicates rather than silently deduplicating.
-- **Ordering:** require strictly increasing timestamps after export; compare source ordering and report any repairs rather than hiding them.
-- **Missing candles:** compare timestamp steps with the nominal timeframe calendar and report candidate gaps. Treat W1 boundaries and any broker/session conventions explicitly. A gap is an observation to investigate, not proof of missing data; do not synthesize candles.
-- **Coverage:** report first and last timestamps, requested/returned/exported counts, candidate gaps, and status. Do not call history complete solely because MT5 returned rows.
-- **Reproducibility:** retain a content hash, exporter version, symbol/timeframe, source terminal, and generation metadata; compare repeat exports for stable rows while accounting for history revisions.
+## Deriv API research
+
+The public `active_symbols` smoke test matched `Volatility 75 Index` to API symbol `R_75`. Two 10-tick `ticks_history` calls advanced the `end` cursor without overlap. This is not a production ingestion pipeline or a continuity/completeness proof. Keep Deriv API and MT5 adapters separate until timestamp basis and instrument data are reconciled. See official [active symbols](https://developers.deriv.com/docs/data/active-symbols/), [ticks history](https://developers.deriv.com/docs/data/ticks-history/), [ticks](https://developers.deriv.com/docs/data/ticks/), and [API comparison](https://developers.deriv.com/comparison/ticks-history/).
 
 ## Later components
 
-Potential later modules include data normalization, market structure, liquidity, AMD, FVG/CE, signals, risk, and virtual trade tracking. Create these only when their behavior is ready to implement and validate. Strategy contexts must request their own timeframes instead of depending on the visible chart period.
-
-## Deriv public market-data API research (2026-12-18)
-
-- The official docs identify `active_symbols` as a no-auth data call. New response fields are `underlying_symbol` (short identifier) and `underlying_symbol_name` (display name). A live public call on 2026-12-18 returned `underlying_symbol=R_75`, `underlying_symbol_name=Volatility 75 Index`, `pip_size=0.0001`, `market=synthetic_index`, and `submarket=random_index`.
-- `ticks` takes a short symbol from `active_symbols`; `subscribe: 1` requests updates.
-- `ticks_history` requires a symbol and `end`; it accepts optional `start`, `count`, and `style`. The new API default `count` is 1000 (legacy was 5000), so always send `count`. The server may return fewer ticks than requested. A live smoke query with `count=10` returned 10; a second page using `end=oldest_epoch-1` returned an older set of 10 with zero overlap. This verifies one cursor example only; production pagination must handle fewer rows, duplicates, and no progress with bounded loops.
-- The official market-data workflow documents the public endpoint `wss://api.derivws.com/trading/v1/options/ws/public`. A live `ticks` subscription also returned a tick with symbol `R_75` and a subscription ID; the subscription was explicitly forgotten after the smoke check.
-- Keep API and MT5 exports separate until instrument identity, precision, timestamp basis, and coverage are reconciled.
-
-References: [active_symbols](https://developers.deriv.com/docs/data/active-symbols/), [ticks_history](https://developers.deriv.com/docs/data/ticks-history/), [ticks](https://developers.deriv.com/docs/data/ticks/), [ticks_history API comparison](https://developers.deriv.com/comparison/ticks-history/), [market-data workflow](https://developers.deriv.com/docs/workflows/).
-
-MQL5 behavior references: [CopyRates](https://www.mql5.com/en/docs/series/copyrates), [SeriesInfoInteger](https://www.mql5.com/en/docs/series/SeriesInfoInteger), [FolderCreate](https://www.mql5.com/en/docs/files/foldercreate), [FileOpen](https://www.mql5.com/en/docs/files/fileopen).
+Market structure, liquidity, AMD, FVG/CE, signals, risk, and virtual trade tracking should be added only after data behavior is verified and each module has a testable contract.
