@@ -38,7 +38,7 @@ Output header:
 
 Prices use symbol digits. Timestamp text remains MT5 broker-server time. `timestamp_epoch` preserves the MT5 datetime integer representation; no UTC conversion is applied or implied. `real_volume=0` is preserved where supplied.
 
-The implementation compiles with MetaEditor at 0 errors and 0 warnings. It has not yet been deployed and run in MT5 after the pagination changes. Runtime page transitions, checkpoint recovery, and historical boundary classifications remain to be verified with a fresh export.
+The implementation compiles with MetaEditor at 0 errors and 0 warnings. The initial paginated MT5 export completed for W1/D1/H4 at the available terminal boundary and for H1/M15/M1 at the configured 20,000-bar limit; all six exported CSVs passed structural validation. Controlled interruption/checkpoint recovery remains to be verified. The available terminal boundary is not a broker-wide history completeness claim.
 
 ## Offline validation
 

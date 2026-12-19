@@ -36,4 +36,4 @@ Only after analytical validation, consider dashboards, signal reporting, portfol
 
 ## Current gate
 
-Finish the M1 M15 candle observation and compile evidence. Then implement the smallest M0 OHLC exporter and coverage/quality report. Do not start AMD implementation before data readiness and explicit rule definitions.
+The initial paginated MT5 export and structural validation of all six timeframes are complete. Next, verify controlled interruption/checkpoint resume, then expand H1/M15/M1 beyond the 20,000-bar limit where history is available and assess coverage. W1/D1/H4 reached the available terminal boundary, which does not establish broker-wide completeness. The M1 tick-gap investigation is complete but does not establish whether the broker generated ticks during those intervals. Do not start AMD implementation before data readiness and explicit rule definitions.

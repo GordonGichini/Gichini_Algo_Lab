@@ -2,15 +2,15 @@
 
 ## First action
 
-Launch the retained MT5 installation and verify **File → Open Data Folder**. Compile the new exporter in its MetaEditor, then deploy source and binary to the verified Data Folder's `MQL5/Scripts/PULSE75/`. Run the bounded pagination test in [Testing](TESTING.md) and retain Experts logs, page/state files, metadata, and outputs.
+The initial paginated MT5 export has completed for all six timeframes, and all six CSVs passed structural validation. Begin with a controlled interruption and checkpoint/resume runtime test using the same exporter settings on resume. Preserve the Experts log, page/state files, metadata, and output CSVs. The separate M1 tick-gap diagnostic is complete; its evidence and limits are in [the diagnostic report](research/M0_M1_TICK_GAP_DIAGNOSTIC_2026-12-19.md).
 
-## After bounded pagination passes
+## After checkpoint/resume passes
 
-Resume from an intentionally interrupted run with identical settings; then change a retrieval setting and confirm incompatible checkpoint rejection. Next, run an expanded V75 history collection and validate the datasets. Compare `SERIES_FIRSTDATE`, `SERIES_SERVER_FIRSTDATE`, `SERIES_TERMINAL_FIRSTDATE`, `SERIES_BARS_COUNT`, and the exported time range without treating symbol-wide dates as timeframe coverage. Update the [M0 research report](research/M0_V75_EXPORT_2026-12-19.md) only from the new evidence.
+Expand H1/M15/M1 beyond the 20,000-bar configured limit where MT5 history permits, then validate the datasets and report coverage. W1/D1/H4 reached the available terminal boundary in the initial run; that does not prove broker-wide completeness. Compare `SERIES_FIRSTDATE`, `SERIES_SERVER_FIRSTDATE`, `SERIES_TERMINAL_FIRSTDATE`, `SERIES_BARS_COUNT`, and exported ranges without treating symbol-wide dates as timeframe coverage. Update the [M0 export report](research/M0_V75_EXPORT_2026-12-19.md) from new runtime evidence. Keep the two tick gaps classified as missing from the MT5-returned tick history; do not claim broker-side tick generation has been disproved.
 
 ## Source delivery
 
-Implementation commit `f6a31c9` is on `feat/m0-historical-pagination`, tracking `origin/feat/m0-historical-pagination`; PR #1 is open against `main`. Review any follow-up commit locally and do not push it until the user has reviewed the summary and confirmed. Do not merge PR #1. Jira issue G1CH1N1-38 also needs an evidence update; do not close M0.
+Branch `feat/m0-historical-pagination` is at `84e9094` and tracks `origin/feat/m0-historical-pagination`; PR #1 is open against `main`. Do not merge PR #1. Jira issue G1CH1N1-38 also needs an evidence update; do not close M0.
 
 ## Constraints
 
