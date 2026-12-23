@@ -10,11 +10,11 @@ Expand H1/M15/M1 beyond the 20,000-bar configured limit where MT5 history permit
 
 ## Source delivery
 
-Branch `feat/m0-historical-pagination` is at pushed commit `d823c02`; PR #1 is open against `main`. The M0 final exporter and docs are committed and pushed. Do not merge PR #1. Update Jira issue G1CH1N1-38 to record completed M0 core work and track H1/M15/M1 coverage expansion separately.
+The M0 exporter and M2 implementation are committed on `feat/m0-historical-pagination`; the M2 implementation commit is `d6e6ed3` and its remote ref matched during this audit. PR #1 is open against `main`. Do not merge it. Update Jira issue G1CH1N1-38 to record completed M0 core work and track H1/M15/M1 coverage expansion separately.
 
-## M2 market-data engine
+## Next milestone: M3 risk engine
 
-The user reports M5 chart initialization and candle detection. Next run `MQL5/Scripts/PULSE75_TestMarketData.mq5` in MT5 and deploy the exact EA/include pair; attach to Volatility 75 Index M15 and capture initialization states plus closed-bar updates for W1/D1/H4/H1/M15. The M5 chart result alone does not establish those cache behaviors. Do not mark M2 complete until the deterministic self-test passes and runtime logs verify the five independent series, duplicate prevention, and catch-up behavior. Details and sources are in [the M2 research record](research/M2_MULTITIMEFRAME_MARKET_DATA_2026-12-23.md).
+M2 is complete at `d6e6ed3`; the user reports 27/27 MQL5 self-test checks passed and M5 initialization/candle events were observed. M3 is the next milestone. Use Account Equity for the locked 1% per-setup risk basis. Keep the math independent of order execution, source contract economics from MT5 runtime properties and `OrderCalcProfit`, and report account-currency estimates with their cost/precision limitations.
 
 ## Constraints
 

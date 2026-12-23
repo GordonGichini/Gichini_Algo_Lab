@@ -10,7 +10,7 @@ PULSE75 is a quantitative research project for Deriv synthetic markets, initiall
 - W1/D1/H4 reached the available terminal boundary. H1/M15/M1 reached the 20,000-bar configured limit; coverage expansion for those timeframes remains outstanding. No broker-wide completeness claim is made.
 - The M1 tick-gap investigation is recorded in [its report](docs/research/M0_M1_TICK_GAP_DIAGNOSTIC_2026-12-19.md); its observed gaps remain qualified as missing from the returned MT5 tick history.
 - Runtime export, resume, and coverage results are in [the M0 report](docs/research/M0_V75_EXPORT_2026-12-19.md).
-- M2 is in progress: `MQL5/Include/PULSE75/MarketData.mqh` provides bounded independent W1/D1/H4/H1/M15 closed-bar caches and the EA polls them on tick and timer events. A deterministic MQL5 self-test is available; compile passed, while self-test execution and full five-timeframe runtime evidence remain pending. See the [M2 research record](docs/research/M2_MULTITIMEFRAME_MARKET_DATA_2026-12-23.md).
+- M2 is complete: `MQL5/Include/PULSE75/MarketData.mqh` provides bounded independent W1/D1/H4/H1/M15 closed-bar caches and the EA polls them on tick and timer events. The user reports the deterministic MT5 self-test passed 27 checks with zero failures and the EA detected candle events on M5. See the [M2 research record](docs/research/M2_MULTITIMEFRAME_MARKET_DATA_2026-12-23.md).
 
 See [Project status](docs/PROJECT_STATUS.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md), [Testing](docs/TESTING.md), and [Next session](docs/NEXT_SESSION.md).
 

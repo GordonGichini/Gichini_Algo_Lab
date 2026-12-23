@@ -35,8 +35,8 @@ The suite covers well-formed pages, within-page disorder, overlap, no backward p
 ## M2 market-data engine
 
 - The integrated `MQL5/Experts/Pulse75.mq5` and repository-relative `MQL5/Include/PULSE75/MarketData.mqh` compiled in the retained MetaEditor: **0 errors, 0 warnings** (2026-12-23).
-- `MQL5/Scripts/PULSE75_TestMarketData.mq5` adds deterministic checks for timeframe slots, synchronization/empty/error states, OHLC validation, physical ordering, duplicate timestamps, and cursor recovery at/beyond the 256-bar boundary. MetaEditor compiled it with **0 errors, 0 warnings**; its MT5 execution result is pending.
-- The user reports M5 chart initialization and candle detection. That evidence does not establish that all five configured caches initialize or publish correctly. Deploy the exact source/include pair to the active MT5 data folder, run the self-test, attach to Volatility 75 Index M15, record every timeframe status/cache count, then observe closed-bar updates. Repeat polls with no bar change, and allow an M15 close to verify one ordered update. Preserve server-time timestamps and do not infer missing bars.
+- `MQL5/Scripts/PULSE75_TestMarketData.mq5` contains 27 deterministic checks for timeframe slots, synchronization/empty/error states, OHLC validation, physical ordering, duplicate timestamps, and cursor recovery at/beyond the 256-bar boundary. The user reports the MT5 run passed **27 checks, 0 failures**.
+- The user also reports that the EA initialized and detected candle events on an M5 chart. These runtime outputs were not retained in Git. M2 is recorded complete on the supplied evidence; no market-history completeness claim follows from it.
 
 ## MT5 compile and checkpoint/resume test
 

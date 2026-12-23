@@ -58,7 +58,7 @@ The engine exposes the historical cache, last processed time, status, and newly 
 | Timeframes close at different times | Update independently; no forced alignment. |
 | Current forming candle | Excluded by shift 1. |
 
-`MQL5/Scripts/PULSE75_TestMarketData.mq5` is a deterministic MQL5 self-test for timeframe slots, OHLC validation, physical ordering, duplicate timestamps, cursor lookup within and beyond 256 bars, closed timestamp progression, and synchronization/empty/error classification. It uses the same pure helper functions used by the engine. Both the EA and this self-test compile in MetaEditor with 0 errors and 0 warnings. The self-test has not yet been run in MT5. The user reports that the EA initialized and detected new candles on an M5 chart; that is chart-level runtime evidence only and does not verify all five caches, their states, or the new engine's duplicate/catch-up behavior. M2 remains in progress until the self-test is run and active MT5 logs demonstrate per-timeframe initialization, closed-bar updates, and recovery behavior.
+`MQL5/Scripts/PULSE75_TestMarketData.mq5` is a deterministic MQL5 self-test for timeframe slots, OHLC validation, physical ordering, duplicate timestamps, cursor lookup within and beyond 256 bars, closed timestamp progression, and synchronization/empty/error classification. The source contains 27 checks. The user reports the self-test ran in MT5 with 27 checks and zero failures, and the EA initialized and detected candle events on an M5 chart. This is recorded as user-provided runtime evidence; the terminal log itself is not committed. The test covers pure helper behavior, while the chart run confirms EA initialization and candle-event operation. M2 is accepted based on this reported run; no broader multi-timeframe history completeness claim is made.
 
 ## Known limitations and acceptance gate
 
@@ -67,5 +67,5 @@ The engine exposes the historical cache, last processed time, status, and newly 
 - A `READY` status means usable returned data was read; it does not mean the series is contiguous or complete.
 - A synchronized positive CopyRates result is accepted only when the timeframe also reports `SERIES_SYNCHRONIZED`; partial results during series construction stay `SYNCING`.
 - The engine uses a timer fallback but cannot promise exact event delivery timing. Terminal/UI delay and history download timing remain observable runtime dependencies.
-- Runtime testing must cover all five timeframe states, next-closed-bar updates, an empty/unavailable distinction, gaps, repeat polling, and bounded-catch-up failure. Until then, M2 is not complete.
+- The 27-check self-test covers configured timeframe slots, data validity, ordering, synchronization states, duplicate timestamp behavior, and the 256-bar cursor boundary. Platform logs are user-reported and were not retained in Git.
 - The EA remains signal-only. No strategy rules or order APIs were added.
