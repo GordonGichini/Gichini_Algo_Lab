@@ -5,10 +5,11 @@ PULSE75 is a quantitative research project for Deriv synthetic markets, initiall
 ## Current status
 
 - M1 remains passed according to the user's reported MT5 evidence; the EA source is unchanged and its SHA-256 still matches the retained installation.
-- The standalone history exporter now has bounded backward pagination, page checkpoints, resume validation, and configured limits. Its latest source compiles in MetaEditor with 0 errors and 0 warnings.
+- The standalone history exporter has bounded backward pagination and checkpoint/resume. The latest six-timeframe paginated export and controlled H4 interruption/resume test completed on 2026-12-23; all six exports passed structural validation.
 - The offline validator has 16 passing tests, including page overlap, no-progress, resume state, and current-bar checks.
-- The latest real export is from the earlier single-page exporter. It is structurally valid, but the new pagination implementation has not yet been deployed or run in MT5.
-- MT5 historical coverage is not established. The actual run and coverage figures are in [the M0 report](docs/research/M0_V75_EXPORT_2026-12-19.md).
+- W1/D1/H4 reached the available terminal boundary. H1/M15/M1 reached the 20,000-bar configured limit; coverage expansion for those timeframes remains outstanding. No broker-wide completeness claim is made.
+- The M1 tick-gap investigation is recorded in [its report](docs/research/M0_M1_TICK_GAP_DIAGNOSTIC_2026-12-19.md); its observed gaps remain qualified as missing from the returned MT5 tick history.
+- Runtime export, resume, and coverage results are in [the M0 report](docs/research/M0_V75_EXPORT_2026-12-19.md).
 
 See [Project status](docs/PROJECT_STATUS.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md), [Testing](docs/TESTING.md), and [Next session](docs/NEXT_SESSION.md).
 
@@ -17,6 +18,7 @@ See [Project status](docs/PROJECT_STATUS.md), [Roadmap](docs/ROADMAP.md), [Archi
 ```text
 MQL5/Experts/Pulse75.mq5                Signal-only EA
 MQL5/Scripts/PULSE75_ExportHistory.mq5  Separate MT5 history exporter
+MQL5/Scripts/PULSE75_DiagnoseM1Gaps.mq5 Independent M1 tick-gap diagnostic
 tools/validate_export.py                Offline CSV/page/checkpoint validator
 tests/test_validate_export.py            Validator regression fixtures
 docs/                                     Project records and research

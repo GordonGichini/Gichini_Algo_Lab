@@ -19,4 +19,4 @@ Both requests returned ordered timestamps within their requested ranges. In the 
 
 Classify these as **observed missing tick-history intervals in the MT5 data returned by these requests**. The successful calls and zero returned ticks within the gap intervals do not prove that the broker never generated ticks there. The diagnostic cannot establish broker-side archive completeness or explain why no ticks were returned. It also makes no timezone alignment assumption and does not independently validate M1 bar generation or aggregation.
 
-The separate paginated OHLC exporter still requires its own bounded MT5 runtime and resume validation. This tick diagnostic does not complete M0 history coverage assessment.
+The paginated OHLC exporter and H4 checkpoint/resume runtime validation were subsequently completed; see [the M0 export report](M0_V75_EXPORT_2026-12-19.md). The tick-gap results remain limited to ticks returned by MT5 and do not establish whether the broker generated ticks in the intervals.

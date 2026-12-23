@@ -13,6 +13,8 @@ input bool   InpIncludeCurrentBar = false;
 input bool   InpEnablePagination = true;
 input int    InpMaxTotalBars = 20000;
 input bool   InpResumeExisting = true;
+input string InpTestStopTimeframe = "PERIOD_H4";
+input int    InpTestStopAfterPages = 0;       // 0 disables the test-only interruption
 
 #define MAX_TOTAL_BARS 100000
 #define MAX_PAGES 100
@@ -302,6 +304,13 @@ bool IsAtLocalBoundary(const datetime earliest,const ExportStats &stats)
    return (stats.series_first_date>0 && earliest<=stats.series_first_date);
   }
 
+bool IsSupportedTestStopTimeframe(const string timeframe)
+  {
+   return (timeframe=="PERIOD_W1" || timeframe=="PERIOD_D1" ||
+           timeframe=="PERIOD_H4" || timeframe=="PERIOD_H1" ||
+           timeframe=="PERIOD_M15" || timeframe=="PERIOD_M1");
+  }
+
 bool WriteDataset(const string filename,const string symbol,const string timeframe,const int digits,
                   MqlRates &rates[],const int count)
   {
@@ -470,6 +479,14 @@ void ExportTimeframe(const string symbol,const ENUM_TIMEFRAMES period,const int 
         { termination="page_write_error"; AddWarning(stats,"unable to persist completed page"); break; }
       if(!WriteResumeState(state_path,symbol,stats))
         { termination="checkpoint_write_error"; AddWarning(stats,"unable to save resume checkpoint"); break; }
+      if(InpTestStopAfterPages>0 && stats.timeframe==InpTestStopTimeframe &&
+         stats.pages_completed>=InpTestStopAfterPages)
+        {
+         termination="test_checkpoint_stop";
+         Print("PULSE75 test stop: ",stats.timeframe," reached page ",stats.pages_completed,
+               "; partial dataset and resume checkpoint preserved");
+         break;
+        }
       if(local_boundary) { boundary=true; termination="terminal_series_boundary"; break; }
       if(!stats.synchronized_after) { termination="sync_unresolved"; sync_unresolved=true; break; }
       if(best_count<wanted) { termination="short_page_unresolved"; break; }
@@ -603,7 +620,10 @@ void OnStart()
   {
    if(InpRequestedBars<1 || InpRequestedBars>MAX_TOTAL_BARS || InpBatchSize<1 || InpBatchSize>MAX_TOTAL_BARS ||
       InpMaxPagesPerTimeframe<1 || InpMaxPagesPerTimeframe>MAX_PAGES || InpMaxTotalBars<1 || InpMaxTotalBars>MAX_TOTAL_BARS ||
-      InpRetryCount<1 || InpRetryCount>10 || InpRetryDelayMs<0 || InpRetryDelayMs>10000)
+      InpRetryCount<1 || InpRetryCount>10 || InpRetryDelayMs<0 || InpRetryDelayMs>10000 ||
+      InpTestStopAfterPages<0 || InpTestStopAfterPages>MAX_PAGES ||
+      (InpTestStopAfterPages>0 && InpTestStopAfterPages>InpMaxPagesPerTimeframe) ||
+      (InpTestStopAfterPages>0 && !IsSupportedTestStopTimeframe(InpTestStopTimeframe)))
      { Print("PULSE75 exporter: invalid pagination input bounds"); return; }
    string symbol=InpSymbol; if(symbol=="") symbol=_Symbol;
    if(symbol=="") { Print("PULSE75 exporter: no symbol selected"); return; }
