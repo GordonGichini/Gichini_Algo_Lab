@@ -1,32 +1,75 @@
 # Project status
 
-Last updated: 2026-12-18 (Africa/Nairobi project context).
+Last updated: 2026-12-23 (Africa/Nairobi project context).
 
-## Repository baseline
+## Repository
 
 - Canonical repository: `~/Projects/PULSE75`.
-- Branch: `main`; an initial local baseline commit exists. No remote was created or pushed.
-- `MQL5/Experts/Pulse75.mq5` SHA-256 matches the source under the active MT5 installation (`~/.wine/drive_c/Program Files/MetaTrader 5/MQL5/Experts/Pulse75.mq5`): `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860`.
-- No EA source changes were made during this audit.
+- Working branch: `feat/m0-historical-pagination`.
+- Remote: `origin` → `https://github.com/GordonGichini/Gichini_Algo_Lab.git`.
+- Latest pushed M2 implementation commit: `d6e6ed3` on `feat/m0-historical-pagination`; local and remote refs matched during this audit. PR #1 is open against `main`; do not merge until requested.
+- Before M2 edits, the EA SHA-256 was `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860` and matched the retained MT5 copy. M2 changed the repository EA; the user reports successful M5 initialization and candle-event runtime verification.
+- The EA remains signal-only. Source inspection found no order submission or position modification calls; M2 adds only market-data polling and logging.
 
-## M1 — signal-only EA foundation — passed per user-provided smoke-test evidence
+## M1 — signal-only EA foundation
 
-The user reports fresh repository-source compilation, deployment to the active terminal, attachment to `Volatility 75 Index` M15, successful initialization, symbol-specification retrieval, and an observed new-candle log. Detailed log artifacts were not attached in this task. The EA remains signal-only and its source was not modified for M0.
+Passed according to the user's prior MT5 report: fresh compile, attach to V75 M15, initialization, symbol specification retrieval, and new-candle detection. Detailed logs were not attached for independent verification.
 
-## M0 — historical data foundation
+## M0 — historical data infrastructure
 
-- Exact observed MT5 symbol name: `Volatility 75 Index`.
-- Exporter v0.1 is implemented for W1, D1, H4, H1, M15, and diagnostic M1.
-- Offline CSV validator and fixture tests are implemented.
-- MetaEditor compile: passed, 0 errors and 0 warnings (active terminal MetaEditor; 2026-12-18).
-- Python fixture tests: 4 passed.
-- Actual MT5 exports/validation: pending; no MT5 terminal process was running during this implementation, and no dataset was created.
-- Historical coverage by timeframe: not yet evaluated; no complete-history claim.
-- Current Deriv public API researched and queried: `active_symbols` matched exact name `Volatility 75 Index` to API identifier `R_75` (pip size 0.0001). A small `ticks_history` request returned 10/10, a second older page returned 10/10 with no overlap when `end` was set to one second before the prior page's oldest epoch, and a `ticks` subscription returned a tick for `R_75`. These are interface smoke checks, not historical coverage evidence or an API ingestor.
-- Jira G1CH1N1-38 remains in progress; no Jira operation was performed.
+**Core status: complete (2026-12-23).** The paginated export, structural validation, controlled H4 checkpoint/resume test, and M1 tick-gap investigation are complete. Coverage expansion beyond configured limits remains separate.
 
-M0 remains incomplete until exporter compilation, real exports, validator results, and coverage evidence are recorded.
+### Pre-pagination baseline export
 
-## Other milestones
+- Export completed at broker-server time `2026.12.19 05:19:42` (file timestamps around 08:19 local).
+- Symbol: `Volatility 75 Index`; current candle excluded by exporter configuration.
+- All six CSVs pass current offline structural validation: zero duplicates, order violations, malformed/invalid OHLC rows, epoch/text mismatches, and candidate gaps.
+- Series synchronization after retrieval was true for all six timeframes.
+- W1/D1 returned synchronized short pages (415 and 2,909). H4/H1/M15/M1 each returned only the 5,000-row request cap. The dataset remains incomplete or coverage-unknown.
+- Counts, coverage ranges, series boundaries, and SHA-256 hashes are in [the M0 export report](research/M0_V75_EXPORT_2026-12-19.md). The exports are outside Git.
 
-M2–M9 and strategy/contract phases remain unimplemented. Do not mark them complete based on architecture or documentation alone.
+### Latest paginated MT5 runtime export — 2026-12-23
+
+| Timeframe | Bars | Pages | Resumed | Status |
+|---|---:|---:|---|---|
+| W1 | 416 | 1 | false | `COMPLETE_TO_AVAILABLE_BOUNDARY` |
+| D1 | 2,913 | 1 | false | `COMPLETE_TO_AVAILABLE_BOUNDARY` |
+| H4 | 17,456 | 14 | true | `COMPLETE_TO_AVAILABLE_BOUNDARY` |
+| H1 | 20,000 | 16 | false | `COMPLETE_TO_CONFIGURED_LIMIT` |
+| M15 | 20,000 | 16 | false | `COMPLETE_TO_CONFIGURED_LIMIT` |
+| M1 | 20,000 | 16 | false | `COMPLETE_TO_CONFIGURED_LIMIT` |
+
+- All six latest CSVs passed structural validation: zero duplicates, ordering violations, malformed records, invalid OHLC records, and epoch/text mismatches.
+- The controlled H4 resume test saved two pages/6,000 bars, loaded the checkpoint with `resumed=true`, continued to 14 pages/17,456 bars, reached the available terminal boundary, and cleaned the checkpoint after finalization.
+- H1/M15/M1 remain coverage-limited by the configured 20,000-bar cap. W1/D1/H4 reached the available terminal boundary; that does not prove broker-wide history completeness.
+- The latest M1 candidate-gap count is 1. This is a candidate gap, not automatically a missing candle.
+- Detailed export and checkpoint evidence is recorded in [the M0 export report](research/M0_V75_EXPORT_2026-12-19.md).
+
+### Pagination implementation state
+
+- Added bounded backwards page retrieval, retry controls, duplicate/order/quality guards, temporary finalization, page files, and configuration-bound resume state.
+- Added per-timeframe boundary, page, retry, and completion metadata.
+- Validator now distinguishes structure from retrieval status and coverage, checks multiple pages and checkpoint/page compatibility.
+- Current exporter MetaEditor compilation: 0 errors and 0 warnings (2026-12-23).
+- Python tests: 16 passed; syntax compilation and `git diff --check` passed.
+- Initial six-timeframe paginated export, structural validation, and controlled H4 checkpoint/resume runtime validation are complete.
+- The separate M1 tick-gap diagnostic compiled with 0 errors and 0 warnings and ran successfully in the active terminal, based on the runtime evidence supplied for this investigation. Its findings are recorded in [the M1 tick-gap diagnostic report](research/M0_M1_TICK_GAP_DIAGNOSTIC_2026-12-19.md).
+- Review follow-up: synchronized empty pages after prior progress now terminate as `NO_PROGRESS` rather than a generic synchronized partial result.
+
+### M1 candle-gap tick diagnostic
+
+- GAP1 (2026-12-06 02:11): `CopyTicksRange` returned 82 ticks, error 0, one attempt; four minute buckets contained ticks and zero ticks fell inside the missing minute.
+- GAP2 (2026-12-13 01:20–01:25): `CopyTicksRange` returned 93 ticks, error 0, one attempt; four minute buckets contained ticks and zero ticks fell inside the six missing minutes.
+- Both results were ordered and inside the exact requested ranges. These remain observed missing tick-history intervals in the MT5-returned history; they do not disprove broker-side tick generation.
+- Tick timestamps remain raw MT5 epoch milliseconds without timezone conversion.
+
+### Remaining delivery and milestone work
+
+- Extend H1/M15/M1 beyond the 20,000-bar configured limit where history is available, then validate coverage. Do not interpret W1/D1/H4 terminal boundaries as a broker-wide completeness claim.
+- Keep PR #1 and its branch status current; do not merge until requested.
+- Jira G1CH1N1-38 status/evidence update. Jira tools were unavailable after the connection retry prompt in this turn, so no issue change is claimed.
+- M0 core historical-data infrastructure and checkpoint/resume validation are complete. Coverage expansion beyond the configured H1/M15/M1 caps remains a separate outstanding task; broker-wide completeness is not established.
+
+## Later milestones
+
+M2 is complete at pushed commit `d6e6ed3`. The user reports the deterministic MT5 self-test passed 27 checks with zero failures and that the EA initialized and detected candle events on M5. Runtime output was not retained in Git. M3–M9 and broader Deriv platform phases remain unimplemented.

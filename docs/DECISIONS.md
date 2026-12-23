@@ -1,5 +1,12 @@
 # Decisions and assumptions
 
+## 2026-12-23 — M2 market-data boundary
+
+- **Decision:** keep the engine in `MQL5/Include/PULSE75/MarketData.mqh`; the EA polls it and later strategy modules consume its cache/update interface.
+- **Decision:** support W1, D1, H4, H1, and M15 independently. Read shift 1 closed candles only; preserve native MT5 broker-server `datetime` and never forward-fill or synthesize a missing candle.
+- **Decision:** bound each series cache and catch-up window to 256 bars. If the last processed timestamp falls outside the returned window, report `HISTORY_WINDOW_EXCEEDED` and require recovery rather than silently jumping forward.
+- **Consequence:** synchronization, synchronized-empty, invalid data, and request error states remain distinct. `READY` means usable returned data, not complete history or contiguous candles. Runtime acceptance is pending.
+
 Record material decisions here with date, context, decision, and consequences. Proposed strategy rules remain hypotheses until specified and tested.
 
 ## 2026-12-17 — canonical repository

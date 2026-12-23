@@ -10,7 +10,7 @@ Development proceeds in dependency order. A milestone is complete only with work
 ## Phase 2 — market intelligence
 
 3. **M1 — Clean signal-only EA foundation**: confirm compile, initialization, symbol properties, candle detection, and absence of order submission.
-4. **M2 — Independent multi-timeframe data contexts**.
+4. **M2 — Independent multi-timeframe data contexts**: complete at `d6e6ed3`; user-reported MT5 self-test passed 27/27 checks and the EA initialized/detected candle events on M5.
 5. **M4 — Market structure and liquidity foundation** with explicit, explainable rules.
 6. **M5 — AMD state machine**, only after its inputs and definitions are sufficiently specified.
 7. **M6 — Liquidity sweeps, FVGs, and CE** with lifecycle and expiry rules.
@@ -36,4 +36,6 @@ Only after analytical validation, consider dashboards, signal reporting, portfol
 
 ## Current gate
 
-Finish the M1 M15 candle observation and compile evidence. Then implement the smallest M0 OHLC exporter and coverage/quality report. Do not start AMD implementation before data readiness and explicit rule definitions.
+M0 core historical-data infrastructure and checkpoint/resume validation are complete: the 2026-12-23 six-timeframe export passed structural validation and the H4 checkpoint resumed successfully. Expand H1/M15/M1 beyond the 20,000-bar limit where history is available and assess coverage as a separate task. W1/D1/H4 reached the available terminal boundary, which does not establish broker-wide completeness. The M1 tick-gap investigation is complete but does not establish whether the broker generated ticks during those intervals. Do not start AMD implementation before data readiness and explicit rule definitions.
+
+M2 is complete. M3 hypothetical risk calculation is the next milestone; keep it independent of broker execution and retain the M0 coverage limitations above.
