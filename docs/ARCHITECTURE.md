@@ -2,7 +2,15 @@
 
 ## Current implementation
 
-`MQL5/Experts/Pulse75.mq5` is a single signal-only EA foundation. It logs chart context and selected symbol properties, initializes the current chart bar time, and logs new candles. It does not implement strategy rules, risk calculations, virtual positions, multi-timeframe contexts, or broker orders. It remains independent from the exporter.
+`MQL5/Experts/Pulse75.mq5` is the signal-only EA entry point. It logs chart context and selected symbol properties, initializes the current chart bar time, and integrates the M2 market-data engine. It does not implement strategy rules, risk calculations, virtual positions, or broker orders. It remains independent from the exporter.
+
+## M2 market-data engine — implementation in progress
+
+`MQL5/Include/PULSE75/MarketData.mqh` defines `CMarketDataEngine` and `P75Candle`. It supports W1, D1, H4, H1, and M15 independently. Initialization primes up to 256 closed bars per series; polling first checks each series' latest closed bar and copies a bounded window only after that timestamp advances. A per-timeframe timestamp cursor prevents the same closed bar from being published twice. `OnTick` and a one-second `OnTimer` call the same short polling path because MT5 can coalesce both event types.
+
+The API exposes per-series state, the bounded historical cache, and newly published bars. It validates returned oldest-first ordering and candle fields, separates unavailable/synchronizing/empty/error/invalid/catch-up-window-exceeded states, and preserves native MT5 server-time values. No missing candles are synthesized and no timeframe is forward-filled to align it with another. An oversized catch-up is surfaced as `HISTORY_WINDOW_EXCEEDED` rather than advancing the cursor silently.
+
+The EA logs published closed bars and has no strategy consumer yet. Source compilation passed with 0 errors and 0 warnings; active MT5 runtime and dedicated M2 regression tests remain pending. The research and acceptance record is [M2 market data](research/M2_MULTITIMEFRAME_MARKET_DATA_2026-12-23.md).
 
 ## M0 MT5 history exporter v1.1
 

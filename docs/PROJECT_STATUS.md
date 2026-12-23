@@ -7,9 +7,9 @@ Last updated: 2026-12-23 (Africa/Nairobi project context).
 - Canonical repository: `~/Projects/PULSE75`.
 - Working branch: `feat/m0-historical-pagination`.
 - Remote: `origin` → `https://github.com/GordonGichini/Gichini_Algo_Lab.git`.
-- Pagination implementation commit: `f6a31c9`; current branch head: `84e9094`, tracking `origin/feat/m0-historical-pagination`. PR #1 is open against `main`; do not merge until requested.
-- EA SHA-256: `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860`; matches the retained MT5 installation exactly.
-- EA source was not modified. It remains signal-only; source inspection found no order submission or position modification calls.
+- Current branch head: `d823c02` (`feat(m0): finalize paginated export and resume validation`), tracking `origin/feat/m0-historical-pagination`. PR #1 is open against `main`; do not merge until requested.
+- Before M2 edits, the EA SHA-256 was `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860` and matched the retained MT5 copy. M2 has since changed the repository EA; the new source has compiled but has not yet been deployed/runtime-checked.
+- The EA remains signal-only. Source inspection found no order submission or position modification calls; M2 adds only market-data polling and logging.
 
 ## M1 — signal-only EA foundation
 
@@ -72,4 +72,4 @@ Passed according to the user's prior MT5 report: fresh compile, attach to V75 M1
 
 ## Later milestones
 
-M2–M9 and broader Deriv platform phases remain unimplemented. Do not mark them complete based on plans or documentation.
+M2 is in progress: the reusable market-data include, EA polling integration, and deterministic MQL5 self-test are implemented and compile cleanly. The user reports M5 chart initialization/candle detection, but that does not verify all five timeframe caches; MQL self-test execution and full multi-timeframe runtime evidence remain outstanding. M3–M9 and broader Deriv platform phases remain unimplemented. Do not mark them complete based on plans or documentation.

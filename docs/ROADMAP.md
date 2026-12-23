@@ -10,7 +10,7 @@ Development proceeds in dependency order. A milestone is complete only with work
 ## Phase 2 — market intelligence
 
 3. **M1 — Clean signal-only EA foundation**: confirm compile, initialization, symbol properties, candle detection, and absence of order submission.
-4. **M2 — Independent multi-timeframe data contexts**.
+4. **M2 — Independent multi-timeframe data contexts**: in progress; reusable closed-bar reader/cache implemented for W1/D1/H4/H1/M15, pending runtime and regression acceptance.
 5. **M4 — Market structure and liquidity foundation** with explicit, explainable rules.
 6. **M5 — AMD state machine**, only after its inputs and definitions are sufficiently specified.
 7. **M6 — Liquidity sweeps, FVGs, and CE** with lifecycle and expiry rules.
@@ -37,3 +37,5 @@ Only after analytical validation, consider dashboards, signal reporting, portfol
 ## Current gate
 
 M0 core historical-data infrastructure and checkpoint/resume validation are complete: the 2026-12-23 six-timeframe export passed structural validation and the H4 checkpoint resumed successfully. Expand H1/M15/M1 beyond the 20,000-bar limit where history is available and assess coverage as a separate task. W1/D1/H4 reached the available terminal boundary, which does not establish broker-wide completeness. The M1 tick-gap investigation is complete but does not establish whether the broker generated ticks during those intervals. Do not start AMD implementation before data readiness and explicit rule definitions.
+
+M2 source is implemented in `MQL5/Include/PULSE75/MarketData.mqh` and wired into the signal-only EA. Compile passed; MT5 runtime, data-state edge cases, and dedicated regression coverage remain required before M2 acceptance.

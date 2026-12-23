@@ -3,12 +3,56 @@
 #property version   "1.00"
 #property description "PULSE75 - Signal Intelligence Engine"
 
+#include "..\Include\PULSE75\MarketData.mqh"
+
 input double InpRiskPercent       = 1.0;
 input int    InpMaxActiveSetups   = 3;
 input bool   InpEnableBuySignals  = true;
 input bool   InpEnableSellSignals = true;
 
 datetime g_lastBarTime = 0;
+CMarketDataEngine g_marketData;
+P75SeriesStatus g_lastLoggedStatus[5];
+bool g_statusWasLogged[5];
+
+void PollMarketData()
+{
+   g_marketData.Poll();
+
+   for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
+   {
+      P75SeriesStatus currentStatus = g_marketData.StatusAt(seriesIndex);
+      if(!g_statusWasLogged[seriesIndex] || currentStatus != g_lastLoggedStatus[seriesIndex])
+      {
+         Print(
+            "PULSE75 market-data series state: ",
+            EnumToString(g_marketData.TimeframeAt(seriesIndex)),
+            " status=",
+            g_marketData.StatusName(seriesIndex),
+            " cached_closed_bars=",
+            g_marketData.CachedCount(seriesIndex)
+         );
+         g_lastLoggedStatus[seriesIndex] = currentStatus;
+         g_statusWasLogged[seriesIndex] = true;
+      }
+
+      for(int updateIndex = 0; updateIndex < g_marketData.UpdateCount(seriesIndex); updateIndex++)
+      {
+         P75Candle candle;
+         if(!g_marketData.GetUpdate(seriesIndex, updateIndex, candle))
+            continue;
+
+         Print(
+            "PULSE75 closed candle loaded: ",
+            candle.symbol,
+            " ",
+            EnumToString(candle.timeframe),
+            " ",
+            TimeToString(candle.timestamp)
+         );
+      }
+   }
+}
 
 //+------------------------------------------------------------------+
 //| Expert initialization                                            |
@@ -58,6 +102,15 @@ int OnInit()
 
    g_lastBarTime = iTime(_Symbol, _Period, 0);
 
+   if(!g_marketData.Initialize(_Symbol))
+      Print("PULSE75 market-data engine: symbol unavailable: ", _Symbol);
+   for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
+   {
+      g_lastLoggedStatus[seriesIndex] = g_marketData.StatusAt(seriesIndex);
+      g_statusWasLogged[seriesIndex] = true;
+   }
+   EventSetTimer(1);
+
    Print("PULSE75 INITIALIZED SUCCESSFULLY");
 
    return INIT_SUCCEEDED;
@@ -68,7 +121,16 @@ int OnInit()
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
 {
+   EventKillTimer();
    Print("PULSE75 stopped. Reason: ", reason);
+}
+
+//+------------------------------------------------------------------+
+//| Timer fallback for independent timeframe polling                |
+//+------------------------------------------------------------------+
+void OnTimer()
+{
+   PollMarketData();
 }
 
 //+------------------------------------------------------------------+
@@ -76,6 +138,8 @@ void OnDeinit(const int reason)
 //+------------------------------------------------------------------+
 void OnTick()
 {
+   PollMarketData();
+
    datetime currentBarTime = iTime(_Symbol, _Period, 0);
 
    if(currentBarTime == 0)
@@ -90,11 +154,5 @@ void OnTick()
          TimeToString(currentBarTime)
       );
 
-      // Future integration:
-      // 1. Update multi-timeframe data
-      // 2. Update market structure
-      // 3. Evaluate AMD conditions
-      // 4. Validate sniper entries
-      // 5. Generate signals
    }
 }

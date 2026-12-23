@@ -10,7 +10,11 @@ Expand H1/M15/M1 beyond the 20,000-bar configured limit where MT5 history permit
 
 ## Source delivery
 
-Branch `feat/m0-historical-pagination` is at pushed commit `849a964`; PR #1 is open against `main`. Review the current test-only exporter change and documentation, then commit/push only after the user approves. Do not merge PR #1. Update Jira issue G1CH1N1-38 to record completed M0 core work and track H1/M15/M1 coverage expansion separately.
+Branch `feat/m0-historical-pagination` is at pushed commit `d823c02`; PR #1 is open against `main`. The M0 final exporter and docs are committed and pushed. Do not merge PR #1. Update Jira issue G1CH1N1-38 to record completed M0 core work and track H1/M15/M1 coverage expansion separately.
+
+## M2 market-data engine
+
+The user reports M5 chart initialization and candle detection. Next run `MQL5/Scripts/PULSE75_TestMarketData.mq5` in MT5 and deploy the exact EA/include pair; attach to Volatility 75 Index M15 and capture initialization states plus closed-bar updates for W1/D1/H4/H1/M15. The M5 chart result alone does not establish those cache behaviors. Do not mark M2 complete until the deterministic self-test passes and runtime logs verify the five independent series, duplicate prevention, and catch-up behavior. Details and sources are in [the M2 research record](research/M2_MULTITIMEFRAME_MARKET_DATA_2026-12-23.md).
 
 ## Constraints
 
@@ -18,3 +22,5 @@ Branch `feat/m0-historical-pagination` is at pushed commit `849a964`; PR #1 is o
 - Do not start AMD implementation.
 - Keep compiled binaries, secrets, logs, and raw market data out of Git.
 - No server-history completeness claim without verified coverage evidence.
+- Keep all market-data processing closed-bar only, preserve MT5 server-time representation, and do not synthesize bars.
+- Keep v0.1 signal-only; do not introduce order submission or position modification.
