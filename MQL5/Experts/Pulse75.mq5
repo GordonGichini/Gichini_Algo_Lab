@@ -5,6 +5,7 @@
 
 #include "..\Include\PULSE75\MarketData.mqh"
 #include "..\Include\PULSE75\InstrumentRiskContext.mqh"
+#include "..\Include\PULSE75\MarketStructure.mqh"
 
 input double InpRiskPercent       = 1.0;
 input int    InpMaxActiveSetups   = 3;
@@ -16,10 +17,39 @@ CMarketDataEngine g_marketData;
 P75SeriesStatus g_lastLoggedStatus[5];
 bool g_statusWasLogged[5];
 P75InstrumentRiskSpec g_riskSpec;
+CMarketStructureEngine g_marketStructure;
+bool g_marketStructureReady=false;
+
+void LogStructureEvent(const P75StructureEvent &event)
+{
+   Print(
+      "PULSE75 structure event: type=", P75StructureEventName(event.event_type),
+      " symbol=", event.symbol,
+      " timeframe=", EnumToString(event.timeframe),
+      " swing_id=", event.swing_id,
+      " swing_class=", P75SwingClassName(event.swing_class),
+      " direction=", (event.direction==P75_SWING_HIGH ? "HIGH" : "LOW"),
+      " pivot=", TimeToString(event.pivot_timestamp),
+      " swing_confirm=", TimeToString(event.swing_confirmation_timestamp),
+      " break_candle=", (event.break_candle_timestamp>0 ? TimeToString(event.break_candle_timestamp) : "n/a"),
+      " confirmed_on=", TimeToString(event.confirmation_timestamp),
+      " break_price=", DoubleToString(event.break_price,(int)SymbolInfoInteger(event.symbol,SYMBOL_DIGITS)),
+      " prior=", P75StructureBiasName(event.prior_state),
+      " state=", P75StructureBiasName(event.new_state),
+      " reason=", P75StructureReasonName(event.reason_code),
+      " event_id=", event.event_id
+   );
+}
 
 void PollMarketData()
 {
    g_marketData.Poll();
+   // Register a timeframe once M2 finishes synchronizing it. Initialize() is
+   // idempotent and leaves the pending M2 update tail for normal publication.
+   bool structureWasReady=g_marketStructureReady;
+   g_marketStructureReady=g_marketStructure.Initialize(g_marketData);
+   if(g_marketStructureReady && !structureWasReady)
+      Print("PULSE75 market-structure engine: synchronized series available.");
 
    for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
    {
@@ -52,6 +82,16 @@ void PollMarketData()
             " ",
             TimeToString(candle.timestamp)
          );
+         if(g_marketStructureReady && g_marketStructure.IsReady(candle.timeframe))
+         {
+            P75StructureEvent structureEvents[];
+            if(g_marketStructure.ProcessCandle(candle,true,structureEvents))
+               for(int eventIndex=0;eventIndex<ArraySize(structureEvents);eventIndex++)
+                  LogStructureEvent(structureEvents[eventIndex]);
+            else
+               Print("PULSE75 market structure rejected candle: ",candle.symbol," ",
+                     EnumToString(candle.timeframe)," ",TimeToString(candle.timestamp));
+         }
       }
    }
 }
@@ -113,6 +153,25 @@ int OnInit()
 
    if(!g_marketData.Initialize(_Symbol))
       Print("PULSE75 market-data engine: symbol unavailable: ", _Symbol);
+   else
+   {
+      g_marketStructureReady=g_marketStructure.Initialize(g_marketData);
+      if(!g_marketStructureReady)
+         Print("PULSE75 market-structure engine: no synchronized M2 series available; waiting for history.");
+      for(int structureIndex=0;structureIndex<g_marketData.TimeframeCount();structureIndex++)
+      {
+         P75StructureSnapshot snapshot;
+         if(g_marketStructureReady && g_marketStructure.Snapshot(g_marketData.TimeframeAt(structureIndex),snapshot))
+            Print("PULSE75 market-structure state: ",EnumToString(snapshot.timeframe),
+                  " closed_bars_through=",TimeToString(snapshot.last_closed_timestamp),
+                  " retained_swings=",snapshot.retained_swings,
+                  " bias=",P75StructureBiasName(snapshot.bias),
+                  " insufficient_data=",(snapshot.retained_swings<4));
+         else
+            Print("PULSE75 market-structure insufficient data: ",EnumToString(g_marketData.TimeframeAt(structureIndex)),
+                  " market_data_status=",g_marketData.StatusName(structureIndex));
+      }
+   }
    for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
    {
       g_lastLoggedStatus[seriesIndex] = g_marketData.StatusAt(seriesIndex);

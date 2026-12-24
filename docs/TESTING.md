@@ -50,6 +50,13 @@ The suite covers well-formed pages, within-page disorder, overlap, no backward p
 - The revised MQL5 self-test source contains 43 assertions, including a deliberately invalid symbol `OrderCalcProfit()` call and high-precision diagnostics. The user reports the active-terminal execution passed **43 checks, 0 failures** on 2026-12-24. The successful runtime summary did not include a separate MetaEditor error/warning transcript.
 - Release-review Python suite: **22 tests passed** (16 existing validator tests plus 6 M3 arithmetic reference tests). Syntax compilation of `tools/validate_export.py`, `tests/test_validate_export.py`, and `tests/test_risk_reference.py` passed; `git diff --check` passed.
 
+## M4 market structure engine
+
+- `MQL5/Scripts/PULSE75_TestMarketStructure.mq5` contains deterministic 2x2 pivot, confirmation delay, tie/dual-pivot, classification, bullish and bearish bias/BOS/CHoCH, invalidation, duplicate-break and timeframe-independence checks. It also initializes the actual M2 `CMarketDataEngine`, checks idempotent initialization, replays available V75 caches and checks each structure cursor against the M2 cursor.
+- `tests/test_market_structure_reference.py` is an independent behavioral oracle for the documented pivot, classification, bias and break rules; it does not execute MQL5 code.
+- The user-reported 2026-12-24 MT5 M4 run executed 79 checks and had 10 failures: five bullish and five bearish state assertions. Source tracing found the intended index-8 HL/LH was invalidated by a more extreme neighboring index-6 low/high. The MQL fixtures now set those neighboring values so the pivots are strict 2×2 swings. The Python oracle regression checks both four-swing sequences and exact pivot/confirmation timestamps; it does not execute MQL5 code.
+- Corrected MQL source has not yet been compiled or rerun in MT5. Do not treat Python results as MQL acceptance evidence or start M5 until MetaEditor and active-terminal integration checks pass.
+
 ## MT5 compile and checkpoint/resume test
 
 1. Launch the retained terminal and use **File → Open Data Folder** to verify its active Data Folder.

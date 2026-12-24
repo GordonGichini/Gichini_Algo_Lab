@@ -18,7 +18,11 @@ M2 is complete at `d6e6ed3`; the user reports 27/27 MQL5 self-test checks passed
 
 ## M3 release handoff
 
-M3 runtime acceptance is recorded in the research report: the user reports 43 checks, 0 failures on 2026-12-24, including live V75 `OrderCalcProfit()` diagnostics and correct minimum-volume rejection at USD 0.12 equity. The current branch changes are prepared for review but remain uncommitted. The next single action is to review the final file list and create the M3 commit; do not start M4 as part of that action.
+M3 runtime acceptance is recorded in the research report: the user reports 43 checks, 0 failures on 2026-12-24, including live V75 `OrderCalcProfit()` diagnostics and correct minimum-volume rejection at USD 0.12 equity. M3 is pushed as `c79a40c`.
+
+## M4 current handoff
+
+M4 rules and implementation are isolated on `fix/m4-market-structure-state-machine`, based at M3 `c79a40c`. The user-reported 79-check MT5 run had 10 failures because the two synthetic fixtures did not actually confirm their intended HL/LH. The neighboring index-6 values were corrected and a Python regression now checks the exact pivot sequence and timestamps. The active MetaEditor/MT5 installation is not present in this workspace. Next action: synchronize corrected source to the retained terminal, verify hashes, compile the EA and `PULSE75_TestMarketStructure.mq5`, then rerun and review the full self-test log. M4 remains incomplete; do not start M5.
 
 ## Constraints
 

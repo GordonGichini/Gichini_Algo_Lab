@@ -1,5 +1,15 @@
 # Decisions and assumptions
 
+## 2026-12-24 — M4 confirmed pivot and break conventions
+
+- **Decision:** use strict two-left/two-right confirmed pivots, with half-tick tolerance for ties; dual outside-bar pivots are ambiguous and discarded. Store pivot and confirmation candle timestamps separately.
+- **Decision:** label highs and lows only against the prior confirmed swing of the same direction. Bias is bullish only on HH+HL, bearish only on LH+LL; all incomplete or conflicting pairs remain UNKNOWN.
+- **Decision:** require a closed-candle close beyond an eligible confirmed reference by more than half a tick. BOS is with existing bias through the latest unbroken HH/LL. CHoCH is against bias through its protected HL/LH; it invalidates that swing and moves bias to UNKNOWN until the opposite pair confirms.
+- **Context:** MQL5 fractals provide a familiar two-right-bar confirmation pattern, but SMC/ICT BOS/CHoCH conventions differ. These are testable PULSE75 conventions, not universal terms or predictive claims.
+- **Consequence:** M4 is causal and non-repainting after confirmation, but incurs two closed-bar confirmation delay. ATR/ZigZag significance filtering is deferred; the engine describes pivots without claiming significance.
+- **Fixture correction:** the 2026-12-24 self-test's intended bullish HL (95 at index 8) was not a pivot because index 6 had low 93; the mirrored bearish LH (105 at index 8) was not a pivot because index 6 had high 107. Corrected those neighboring fixture values without changing pivot rules or expected outcomes. The original 10 failures remain part of the research record pending corrected MT5 rerun.
+- **Integration:** initialize each timeframe when M2 marks it ready, replay cached candles before any pending update tail, and preserve existing state on repeated initialization. This supports asynchronous history readiness without losing queued closed-bar events.
+
 ## 2026-12-23 — M3 risk reference capital
 
 - **Decision:** calculate the locked 1% per-setup hypothetical risk budget from `ACCOUNT_EQUITY`.

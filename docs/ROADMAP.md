@@ -11,7 +11,7 @@ Development proceeds in dependency order. A milestone is complete only with work
 
 3. **M1 — Clean signal-only EA foundation**: confirm compile, initialization, symbol properties, candle detection, and absence of order submission.
 4. **M2 — Independent multi-timeframe data contexts**: complete at `d6e6ed3`; user-reported MT5 self-test passed 27/27 checks and the EA initialized/detected candle events on M5.
-5. **M4 — Market structure and liquidity foundation** with explicit, explainable rules.
+5. **M4 — Market structure foundation**: current; liquidity logic remains out of scope.
 6. **M5 — AMD state machine**, only after its inputs and definitions are sufficiently specified.
 7. **M6 — Liquidity sweeps, FVGs, and CE** with lifecycle and expiry rules.
 8. **M7 — Explainable signal generation and validation**.
@@ -38,4 +38,4 @@ Only after analytical validation, consider dashboards, signal reporting, portfol
 
 M0 core historical-data infrastructure and checkpoint/resume validation are complete: the 2026-12-23 six-timeframe export passed structural validation and the H4 checkpoint resumed successfully. Expand H1/M15/M1 beyond the 20,000-bar limit where history is available and assess coverage as a separate task. W1/D1/H4 reached the available terminal boundary, which does not establish broker-wide completeness. The M1 tick-gap investigation is complete but does not establish whether the broker generated ticks during those intervals. Do not start AMD implementation before data readiness and explicit rule definitions.
 
-M2 and M3 are complete. M3's user-reported active-terminal self-test passed 43/43 checks and correctly rejected a setup whose minimum permitted volume exceeded the equity-based 1% risk budget. M3 added no broker execution. M4 has not started; do not begin it in this release-preparation task. Retain the M0 coverage limitations above.
+M0–M3 are complete. M4 is in progress on `fix/m4-market-structure-state-machine`. The 2026-12-24 79-check MT5 run reported 10 failures caused by two test fixtures that did not produce their intended HL/LH pivots. The fixtures are corrected and regression-tested in Python; MetaEditor compilation and a new active-terminal self-test remain required before acceptance. Do not start M5. Retain the M0 coverage limitations above.
