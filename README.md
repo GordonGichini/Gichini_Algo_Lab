@@ -6,7 +6,7 @@ PULSE75 is a quantitative research project for Deriv synthetic markets, initiall
 
 - M1's source audit found initialization and candle logging only, with no order APIs. The M2 integration now changes the EA source; the previous EA hash match to the retained installation no longer describes the current repository source.
 - The standalone history exporter has bounded backward pagination and checkpoint/resume. The latest six-timeframe paginated export and controlled H4 interruption/resume test completed on 2026-12-23; all six exports passed structural validation.
-- M5 AMD work is in progress on `feat/m5-amd-state-machine`, based on M4 commit `6fefe87`. The research specification and first H4 state-machine implementation are present. Python reference tests pass; MetaEditor compilation and active-terminal MQL self-test remain outstanding.
+- M5 is source-complete in the current working tree on `feat/m5-amd-state-machine`, based on M4 commit `6fefe87`. Python reference tests pass and the user supplied standalone MT5 evidence reports 35 checks, 0 failures. Production EA compilation and M15 runtime integration remain pending. Seven source, test, and research files are still untracked and must be reviewed before an M5 release commit.
 - W1/D1/H4 reached the available terminal boundary. H1/M15/M1 reached the 20,000-bar configured limit; coverage expansion for those timeframes remains outstanding. No broker-wide completeness claim is made.
 - The M1 tick-gap investigation is recorded in [its report](docs/research/M0_M1_TICK_GAP_DIAGNOSTIC_2026-12-19.md); its observed gaps remain qualified as missing from the returned MT5 tick history.
 - Runtime export, resume, and coverage results are in [the M0 report](docs/research/M0_V75_EXPORT_2026-12-19.md).

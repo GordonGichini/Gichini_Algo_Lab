@@ -13,7 +13,7 @@ Development proceeds in dependency order. A milestone is complete only with work
 4. **M2 — Independent multi-timeframe data contexts**: complete at `d6e6ed3`; user-reported MT5 self-test passed 27/27 checks and the EA initialized/detected candle events on M5.
 5. **M3 — Hypothetical risk engine**: complete with user-reported 2026-12-24 MT5 evidence (43/43 checks); no broker execution.
 6. **M4 — Market structure foundation**: accepted base commit `6fefe87` for M5. The retained M4 docs still record an earlier failed runtime run, and the corrected-run transcript is not present in this checkout; preserve that evidence distinction.
-7. **M5 — AMD state machine**: implementation and deterministic specification are in progress on `feat/m5-amd-state-machine`. Do not start M6 until MetaEditor, MQL self-test, and live EA integration acceptance are documented.
+7. **M5 — AMD state machine**: committed EA integration is at `1e16ac7`; seven implementation/test/research files remain untracked. User-supplied standalone H4 self-test evidence is 35/35. Production EA compilation and M15 runtime integration remain pending, so M6 is gated.
 8. **M6 — Liquidity sweeps, FVGs, and CE** with lifecycle and expiry rules.
 9. **M7 — Explainable signal generation and validation**.
 10. **M8 — Virtual trade tracking**.
