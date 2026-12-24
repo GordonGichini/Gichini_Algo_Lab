@@ -6,6 +6,7 @@
 #include "..\Include\PULSE75\MarketData.mqh"
 #include "..\Include\PULSE75\InstrumentRiskContext.mqh"
 #include "..\Include\PULSE75\MarketStructure.mqh"
+#include "..\Include\PULSE75\AMDEngine.mqh"
 
 input double InpRiskPercent       = 1.0;
 input int    InpMaxActiveSetups   = 3;
@@ -19,6 +20,8 @@ bool g_statusWasLogged[5];
 P75InstrumentRiskSpec g_riskSpec;
 CMarketStructureEngine g_marketStructure;
 bool g_marketStructureReady=false;
+CAMDEngine g_amd;
+bool g_amdReady=false;
 
 void LogStructureEvent(const P75StructureEvent &event)
 {
@@ -41,6 +44,24 @@ void LogStructureEvent(const P75StructureEvent &event)
    );
 }
 
+void LogAMDEvent(const P75AMDEvent &event)
+{
+   Print("PULSE75 AMD event: state=",P75AMDStateName(event.state),
+         " prior=",P75AMDStateName(event.previous_state),
+         " direction=",P75AMDDirectionName(event.direction),
+         " symbol=",event.symbol," timeframe=",EnumToString(event.timeframe),
+         " sequence=",event.sequence_id,
+         " range_low=",DoubleToString(event.range_low,(int)SymbolInfoInteger(event.symbol,SYMBOL_DIGITS)),
+         " range_high=",DoubleToString(event.range_high,(int)SymbolInfoInteger(event.symbol,SYMBOL_DIGITS)),
+         " transition_time=",TimeToString(event.transition_timestamp),
+         " sweep_time=",(event.sweep_timestamp>0 ? TimeToString(event.sweep_timestamp) : "n/a"),
+         " reclaim_time=",(event.reclaim_timestamp>0 ? TimeToString(event.reclaim_timestamp) : "n/a"),
+         " distribution_break=",(event.distribution_break_timestamp>0 ? TimeToString(event.distribution_break_timestamp) : "n/a"),
+         " reason=",P75AMDReasonName(event.reason_code),
+         " m4_event=",event.m4_event_id,
+         " price_pattern_hypothesis=",event.price_pattern_hypothesis);
+}
+
 void PollMarketData()
 {
    g_marketData.Poll();
@@ -50,6 +71,12 @@ void PollMarketData()
    g_marketStructureReady=g_marketStructure.Initialize(g_marketData);
    if(g_marketStructureReady && !structureWasReady)
       Print("PULSE75 market-structure engine: synchronized series available.");
+   if(g_marketStructureReady && !g_amdReady)
+     {
+      g_amdReady=g_amd.Initialize(g_marketData,g_marketStructure);
+      if(g_amdReady)
+         Print("PULSE75 AMD engine initialized on H4; output is descriptive price-pattern evidence.");
+     }
 
    for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
    {
@@ -85,12 +112,23 @@ void PollMarketData()
          if(g_marketStructureReady && g_marketStructure.IsReady(candle.timeframe))
          {
             P75StructureEvent structureEvents[];
-            if(g_marketStructure.ProcessCandle(candle,true,structureEvents))
+            bool structureProcessed=g_marketStructure.ProcessCandle(candle,true,structureEvents);
+            if(structureProcessed)
                for(int eventIndex=0;eventIndex<ArraySize(structureEvents);eventIndex++)
                   LogStructureEvent(structureEvents[eventIndex]);
             else
                Print("PULSE75 market structure rejected candle: ",candle.symbol," ",
                      EnumToString(candle.timeframe)," ",TimeToString(candle.timestamp));
+            if(structureProcessed && g_amdReady && candle.timeframe==PERIOD_H4)
+              {
+               P75StructureSnapshot structureSnapshot;
+               P75AMDEvent amdEvents[];
+               if(g_marketStructure.Snapshot(PERIOD_H4,structureSnapshot) &&
+                  g_amd.ProcessCandle(candle,structureSnapshot,structureEvents,
+                                      ArraySize(structureEvents),amdEvents))
+                  for(int amdIndex=0;amdIndex<ArraySize(amdEvents);amdIndex++)
+                     LogAMDEvent(amdEvents[amdIndex]);
+              }
          }
       }
    }
@@ -171,6 +209,23 @@ int OnInit()
             Print("PULSE75 market-structure insufficient data: ",EnumToString(g_marketData.TimeframeAt(structureIndex)),
                   " market_data_status=",g_marketData.StatusName(structureIndex));
       }
+      if(g_marketStructureReady)
+        {
+         g_amdReady=g_amd.Initialize(g_marketData,g_marketStructure);
+         if(g_amdReady)
+           {
+            P75AMDSequence amdSequence;
+            if(g_amd.Snapshot(amdSequence))
+               Print("PULSE75 AMD H4 state: ",P75AMDStateName(amdSequence.state),
+                     " sequence=",amdSequence.id,
+                     " range_low=",amdSequence.range_low," range_high=",amdSequence.range_high,
+                     " duration_bars=",amdSequence.range_duration_bars,
+                     " volatility_available=",amdSequence.volatility_available,
+                     " interpretation=PRICE_PATTERN_HYPOTHESIS");
+           }
+         else
+            Print("PULSE75 AMD H4 state: UNKNOWN; waiting for synchronized M2/M4 history.");
+        }
    }
    for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
    {

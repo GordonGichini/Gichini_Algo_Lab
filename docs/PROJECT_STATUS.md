@@ -1,11 +1,11 @@
 # Project status
 
-Last updated: 2026-12-23 (Africa/Nairobi project context).
+Last updated: 2026-12-24 (Africa/Nairobi project context).
 
 ## Repository
 
 - Canonical repository: `~/Projects/PULSE75`.
-- Working branch: `feat/m0-historical-pagination`.
+- Working branch: `feat/m5-amd-state-machine`.
 - Remote: `origin` → `https://github.com/GordonGichini/Gichini_Algo_Lab.git`.
 - Latest pushed M2 implementation commit: `d6e6ed3` on `feat/m0-historical-pagination`; local and remote refs matched during this audit. PR #1 is open against `main`; do not merge until requested.
 - Before M2 edits, the EA SHA-256 was `af3798eb0b1c6e85e28c374cda0f0ec777be9b266e6a9b810c167bb4efb21860` and matched the retained MT5 copy. M2 changed the repository EA; the user reports successful M5 initialization and candle-event runtime verification.
@@ -70,6 +70,10 @@ Passed according to the user's prior MT5 report: fresh compile, attach to V75 M1
 - Jira G1CH1N1-38 status/evidence update. Jira tools were unavailable after the connection retry prompt in this turn, so no issue change is claimed.
 - M0 core historical-data infrastructure and checkpoint/resume validation are complete. Coverage expansion beyond the configured H1/M15/M1 caps remains a separate outstanding task; broker-wide completeness is not established.
 
-## Later milestones
+## M2–M5 milestone position
 
-M2 is complete at pushed implementation commit `d6e6ed3`; the M2 evidence closeout is pushed as `ea7301d`. The user reports the deterministic MT5 self-test passed 27 checks with zero failures and that the EA initialized and detected candle events on M5. M3 runtime acceptance is complete on user-reported 2026-12-24 evidence: 43 risk self-test checks, 0 failures, no orders submitted. The V75 USD 0.12 equity case correctly rejects minimum volume (about USD 0.06 estimated loss versus the USD 0.0012 budget). M3 was committed and pushed in `c79a40c` (`feat(m3): add hypothetical risk engine`). M4 debugging is isolated on `fix/m4-market-structure-state-machine` at base `c79a40c`. The reported 79-check MT5 run had 10 fixture-state failures; all ten traced to two fixture extrema that prevented an HL and mirrored LH from confirming. Fixture data and Python regression coverage are corrected locally. The corrected MQL build and runtime remain unverified; M5 has not started.
+- M2 is complete at pushed implementation commit `d6e6ed3`; the M2 evidence closeout is pushed as `ea7301d`. User-reported MT5 evidence: 27 self-test checks passed and the EA initialized and detected candle events on M5.
+- M3 is runtime-accepted on user-reported 2026-12-24 evidence: 43 checks, 0 failures, no orders submitted. The USD 0.12 equity case correctly rejects minimum volume (about USD 0.06 estimated loss versus the USD 0.0012 budget). M3 was committed and pushed in `c79a40c`.
+- M4 commit `6fefe87` is the accepted base specified for this M5 branch. The M4 docs present at that base retain the earlier 79-check/10-failure run and say a corrected runtime rerun was pending. No corrected M4 log is available in this repository snapshot, so this status recognizes the user-designated accepted base without inventing new compiler/runtime evidence.
+- M5 is under development on `feat/m5-amd-state-machine`, based at `6fefe87`. A source-backed research record, deterministic v0.1 specification, MQL5 modules, EA integration, MQL self-test source, and independent Python reference tests are present. The current Python suite passes, but MetaEditor compilation and active MT5 self-test/integration have not been run in this environment. M5 is not accepted; M6 must not start.
+- M5 treats accumulation/manipulation/distribution as price-pattern hypotheses only. V75 order-book liquidity, participant intent, and predictive value are not inferred. No signal generation or broker execution was added.

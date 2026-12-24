@@ -11,11 +11,11 @@ Development proceeds in dependency order. A milestone is complete only with work
 
 3. **M1 — Clean signal-only EA foundation**: confirm compile, initialization, symbol properties, candle detection, and absence of order submission.
 4. **M2 — Independent multi-timeframe data contexts**: complete at `d6e6ed3`; user-reported MT5 self-test passed 27/27 checks and the EA initialized/detected candle events on M5.
-5. **M4 — Market structure foundation**: current; liquidity logic remains out of scope.
-6. **M5 — AMD state machine**, only after its inputs and definitions are sufficiently specified.
-7. **M6 — Liquidity sweeps, FVGs, and CE** with lifecycle and expiry rules.
-8. **M7 — Explainable signal generation and validation**.
-9. **M3 — Hypothetical risk calculator** (runtime-accepted 2026-12-24; no live execution).
+5. **M3 — Hypothetical risk engine**: complete with user-reported 2026-12-24 MT5 evidence (43/43 checks); no broker execution.
+6. **M4 — Market structure foundation**: accepted base commit `6fefe87` for M5. The retained M4 docs still record an earlier failed runtime run, and the corrected-run transcript is not present in this checkout; preserve that evidence distinction.
+7. **M5 — AMD state machine**: implementation and deterministic specification are in progress on `feat/m5-amd-state-machine`. Do not start M6 until MetaEditor, MQL self-test, and live EA integration acceptance are documented.
+8. **M6 — Liquidity sweeps, FVGs, and CE** with lifecycle and expiry rules.
+9. **M7 — Explainable signal generation and validation**.
 10. **M8 — Virtual trade tracking**.
 
 ## Phase 3 — contract intelligence
@@ -36,6 +36,6 @@ Only after analytical validation, consider dashboards, signal reporting, portfol
 
 ## Current gate
 
-M0 core historical-data infrastructure and checkpoint/resume validation are complete: the 2026-12-23 six-timeframe export passed structural validation and the H4 checkpoint resumed successfully. Expand H1/M15/M1 beyond the 20,000-bar limit where history is available and assess coverage as a separate task. W1/D1/H4 reached the available terminal boundary, which does not establish broker-wide completeness. The M1 tick-gap investigation is complete but does not establish whether the broker generated ticks during those intervals. Do not start AMD implementation before data readiness and explicit rule definitions.
+M0 core historical-data infrastructure and checkpoint/resume validation are complete: the 2026-12-23 six-timeframe export passed structural validation and the H4 checkpoint resumed successfully. Expand H1/M15/M1 beyond the 20,000-bar limit where history is available and assess coverage as a separate task. W1/D1/H4 reached the available terminal boundary, which does not establish broker-wide completeness. The M1 tick-gap investigation is complete but does not establish whether the broker generated ticks during those intervals.
 
-M0–M3 are complete. M4 is in progress on `fix/m4-market-structure-state-machine`. The 2026-12-24 79-check MT5 run reported 10 failures caused by two test fixtures that did not produce their intended HL/LH pivots. The fixtures are corrected and regression-tested in Python; MetaEditor compilation and a new active-terminal self-test remain required before acceptance. Do not start M5. Retain the M0 coverage limitations above.
+M4 commit `6fefe87` is the accepted base for M5 per the user brief. Existing M4 documentation preserves the earlier 79-check/10-failure report, and no corrected MT5 transcript is present in this checkout. M5 implementation/specification work is underway. M6 remains gated on M5 MetaEditor compilation, MQL deterministic tests, and active-terminal integration.

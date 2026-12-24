@@ -6,13 +6,14 @@ PULSE75 is a quantitative research project for Deriv synthetic markets, initiall
 
 - M1's source audit found initialization and candle logging only, with no order APIs. The M2 integration now changes the EA source; the previous EA hash match to the retained installation no longer describes the current repository source.
 - The standalone history exporter has bounded backward pagination and checkpoint/resume. The latest six-timeframe paginated export and controlled H4 interruption/resume test completed on 2026-12-23; all six exports passed structural validation.
-- The offline validator has 16 passing tests, including page overlap, no-progress, resume state, and current-bar checks.
+- M5 AMD work is in progress on `feat/m5-amd-state-machine`, based on M4 commit `6fefe87`. The research specification and first H4 state-machine implementation are present. Python reference tests pass; MetaEditor compilation and active-terminal MQL self-test remain outstanding.
 - W1/D1/H4 reached the available terminal boundary. H1/M15/M1 reached the 20,000-bar configured limit; coverage expansion for those timeframes remains outstanding. No broker-wide completeness claim is made.
 - The M1 tick-gap investigation is recorded in [its report](docs/research/M0_M1_TICK_GAP_DIAGNOSTIC_2026-12-19.md); its observed gaps remain qualified as missing from the returned MT5 tick history.
 - Runtime export, resume, and coverage results are in [the M0 report](docs/research/M0_V75_EXPORT_2026-12-19.md).
 - M2 is complete: `MQL5/Include/PULSE75/MarketData.mqh` provides bounded independent W1/D1/H4/H1/M15 closed-bar caches and the EA polls them on tick and timer events. The user reports the deterministic MT5 self-test passed 27 checks with zero failures and the EA detected candle events on M5. See the [M2 research record](docs/research/M2_MULTITIMEFRAME_MARKET_DATA_2026-12-23.md).
 - M3 hypothetical risk engine is runtime-accepted from the user-reported 2026-12-24 MT5 self-test: 43 checks, 0 failures, no orders submitted. On USD 0.12 equity, 1% is USD 0.0012; the engine correctly rejects the 0.01 minimum volume because its estimated stop loss is about USD 0.06 (50% of equity). The module uses an equity-based budget, `OrderCalcProfit()` and safe volume normalization. See the [M3 research and implementation record](docs/research/M3_HYPOTHETICAL_RISK_ENGINE.md).
-- M4 market structure is in implementation on `fix/m4-market-structure-state-machine`. The user-reported 2026-12-24 MT5 run had 79 checks and 10 failures, traced to invalid bullish/bearish fixtures that lacked their intended second pivot. Fixture data and Python regression coverage are corrected; MQL compilation and rerun remain required. See the [M4 research and rules](docs/research/M4_MARKET_STRUCTURE_ENGINE.md).
+- M4 market structure is the accepted base milestone for this M5 branch at `6fefe87`. The base commit's retained docs record the earlier 79-check/10-failure run and do not contain a corrected MT5 runtime transcript; M5 does not claim that transcript as verified evidence. See the [M4 research and rules](docs/research/M4_MARKET_STRUCTURE_ENGINE.md).
+- M5 is a descriptive, closed-bar H4 price-pattern classifier. It does not submit signals or orders and cannot infer participant intent, actual liquidity, or predictive value. Acceptance requires MetaEditor compilation, the MQL self-test, and active MT5 integration evidence. See the [M5 specification and research record](docs/research/M5_AMD_STATE_MACHINE.md).
 
 See [Project status](docs/PROJECT_STATUS.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md), [Testing](docs/TESTING.md), and [Next session](docs/NEXT_SESSION.md).
 
@@ -27,9 +28,14 @@ MQL5/Include/PULSE75/InstrumentRiskContext.mqh Live MT5 property/P&L adapter
 MQL5/Include/PULSE75/StructureTypes.mqh   Market-structure records and classifications
 MQL5/Include/PULSE75/SwingDetector.mqh    Confirmed 2x2 pivot detector
 MQL5/Include/PULSE75/MarketStructure.mqh  Multi-timeframe structure state machine
+MQL5/Include/PULSE75/AMDTypes.mqh         AMD state and evidence records
+MQL5/Include/PULSE75/AMDRangeDetector.mqh Confirmed-swing range and ATR calculations
+MQL5/Include/PULSE75/AMDStateMachine.mqh  Closed-bar AMD transitions
+MQL5/Include/PULSE75/AMDEngine.mqh        H4 M2/M4 integration facade
 MQL5/Scripts/PULSE75_TestMarketData.mq5 Deterministic market-data helper tests
 MQL5/Scripts/PULSE75_TestRisk.mq5       Pure and live MT5 risk self-test; no orders
 MQL5/Scripts/PULSE75_TestMarketStructure.mq5 Deterministic M4 and M2 integration checks
+MQL5/Scripts/PULSE75_TestAMD.mq5         Deterministic M5 fixtures and integration check
 MQL5/Scripts/PULSE75_ExportHistory.mq5  Separate MT5 history exporter
 MQL5/Scripts/PULSE75_DiagnoseM1Gaps.mq5 Independent M1 tick-gap diagnostic
 tools/validate_export.py                Offline CSV/page/checkpoint validator

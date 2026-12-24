@@ -50,9 +50,20 @@ Record material decisions here with date, context, decision, and consequences. P
 - **Context:** the existing initialization log records this symbol on D1. Data coverage is not yet known.
 - **Consequence:** verify the terminal's time basis and history before interpreting gap checks or exporting a research dataset.
 
+## 2026-12-24 — M5 AMD price-pattern rules
+
+- **Decision:** make H4 the sole v0.1 AMD timeframe and use the existing M2 closed-candle stream and confirmed M4 swings/events. Expose the M4 swing repository through read-only engine accessors instead of adding a second pivot detector.
+- **Decision:** require the latest four alternating confirmed swings (two highs, two lows), UNKNOWN/non-pending M4 bias, and close containment from the earliest pivot through the fourth swing confirmation before labeling the range an `ACCUMULATION` price-pattern hypothesis.
+- **Decision:** require at least one full tick beyond a frozen boundary, then a close reclaim inside on that candle or the next one, before labeling `MANIPULATION`. A wick by itself is only a candidate.
+- **Decision:** require an aligned M4 BOS confirmed since reclaim, a first close beyond the opposite range boundary, and a second consecutive close outside before labeling `DISTRIBUTION`.
+- **Decision:** derive expiry from observed range-formation duration; keep ATR(14), tick volume, spread, and normalized range width descriptive rather than fitted gates. Reject gaps, ambiguous sweeps, wrong-side breaks, and failed follow-through explicitly.
+- **Context:** these are transparent, testable project conventions informed by ICT/Wyckoff narratives and price-series research. Deriv describes V75 as having no order book; OHLC cannot establish participant intent or actual liquidity. No profitability claim follows.
+- **Consequence:** the classifier can remain UNKNOWN and never emits a trading signal or order. MQL compile/runtime acceptance is still required; see [M5 research](research/M5_AMD_STATE_MACHINE.md).
+
 ## Open decisions
 
 - Select exporter implementation and output root after confirming MT5 script workflow and path access.
 - Verify broker/server timestamps and conversion procedure before writing UTC data.
 - Define timeframe calendar rules, especially weekly candle boundaries, for candidate-gap reporting.
-- Finalize explicit AMD, accumulation, sweep, reclaim, displacement, structure, FVG, invalidation, and expiry rules before strategy implementation.
+- Sensitivity-test M5 range and expiry conventions on properly separated historical samples before any strategy use; do not fit rules to the current test fixtures.
+- Keep M6 liquidity/FVG models and M7 entry signals outside M5.

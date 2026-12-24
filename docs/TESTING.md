@@ -55,7 +55,16 @@ The suite covers well-formed pages, within-page disorder, overlap, no backward p
 - `MQL5/Scripts/PULSE75_TestMarketStructure.mq5` contains deterministic 2x2 pivot, confirmation delay, tie/dual-pivot, classification, bullish and bearish bias/BOS/CHoCH, invalidation, duplicate-break and timeframe-independence checks. It also initializes the actual M2 `CMarketDataEngine`, checks idempotent initialization, replays available V75 caches and checks each structure cursor against the M2 cursor.
 - `tests/test_market_structure_reference.py` is an independent behavioral oracle for the documented pivot, classification, bias and break rules; it does not execute MQL5 code.
 - The user-reported 2026-12-24 MT5 M4 run executed 79 checks and had 10 failures: five bullish and five bearish state assertions. Source tracing found the intended index-8 HL/LH was invalidated by a more extreme neighboring index-6 low/high. The MQL fixtures now set those neighboring values so the pivots are strict 2×2 swings. The Python oracle regression checks both four-swing sequences and exact pivot/confirmation timestamps; it does not execute MQL5 code.
-- Corrected MQL source has not yet been compiled or rerun in MT5. Do not treat Python results as MQL acceptance evidence or start M5 until MetaEditor and active-terminal integration checks pass.
+- M4 commit `6fefe87` is the accepted base specified in the M5 brief. The repository's retained M4 notes still describe a 79-check run with 10 fixture failures and do not include a corrected-run transcript. Do not infer a new M4 compile/runtime result from the M5 branch.
+
+## M5 AMD state machine
+
+- `docs/research/M5_AMD_STATE_MACHINE.md` specifies an H4 closed-bar classifier using M2 candles and M4 confirmed structure. `AMDTypes.mqh`, `AMDRangeDetector.mqh`, `AMDStateMachine.mqh`, and `AMDEngine.mqh` implement sequence records, range/ATR measurements, transitions, and H4 integration. `Pulse75.mq5` logs descriptive M5 transitions only.
+- M4 adds read-only `SwingCount()`/`GetSwing()` facade methods for seeding confirmed M4 records. No pivot/BOS/CHoCH calculation was changed.
+- Python reference tests are independent and do not execute MQL5. They cover bullish/bearish sweep-reclaim-BOS-distribution flows, candidate/expiry, plain and failed breakouts, gaps, duplicate/out-of-order input, timeframe isolation, ATR warm-up/continuity, opposite-side sweep during reclaim, BOS symbol/timeframe/future-time rejection, and distribution immutability.
+- `PULSE75_TestAMD.mq5` contains deterministic synthetic MQL fixtures plus a live M2/M4 startup integration check. Source currently contains 35 named checks. It has not been compiled or executed in MT5 in this environment; do not claim MQL acceptance based on Python results.
+- The EA includes M5 startup/closed-H4 integration but has not been compiled or runtime-checked with these changes. Broker execution API scan and MQL source review remain required.
+- Environment check found no retained `MetaEditor*.exe` or `terminal64.exe` under the Wine installation. MetaEditor compilation and active MT5 self-test therefore remain external acceptance blockers.
 
 ## MT5 compile and checkpoint/resume test
 

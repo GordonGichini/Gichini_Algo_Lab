@@ -339,6 +339,19 @@ public:
 
    bool IsReady(const ENUM_TIMEFRAMES timeframe) const
      { return (FindSeries(timeframe)>=0); }
+
+   int SwingCount(const ENUM_TIMEFRAMES timeframe) const
+     {
+      int index=FindSeries(timeframe);
+      return (index<0 ? 0 : m_series[index].SwingCount());
+     }
+
+   bool GetSwing(const ENUM_TIMEFRAMES timeframe,const int index,P75Swing &swing) const
+     {
+      int series_index=FindSeries(timeframe);
+      if(series_index<0) return false;
+      return m_series[series_index].GetSwing(index,swing);
+     }
   };
 
 #endif

@@ -4,13 +4,13 @@
 
 `MQL5/Experts/Pulse75.mq5` is the signal-only EA entry point. It logs chart context and selected symbol properties, initializes the current chart bar time, and integrates the M2 market-data engine. It does not implement strategy rules, risk calculations, virtual positions, or broker orders. It remains independent from the exporter.
 
-## M2 market-data engine — implementation in progress
+## M2 market-data engine — complete
 
 `MQL5/Include/PULSE75/MarketData.mqh` defines `CMarketDataEngine` and `P75Candle`. It supports W1, D1, H4, H1, and M15 independently. Initialization primes up to 256 closed bars per series; polling first checks each series' latest closed bar and copies a bounded window only after that timestamp advances. A per-timeframe timestamp cursor prevents the same closed bar from being published twice. `OnTick` and a one-second `OnTimer` call the same short polling path because MT5 can coalesce both event types.
 
 The API exposes per-series state, the bounded historical cache, and newly published bars. It validates returned oldest-first ordering and candle fields, separates unavailable/synchronizing/empty/error/invalid/catch-up-window-exceeded states, and preserves native MT5 server-time values. No missing candles are synthesized and no timeframe is forward-filled to align it with another. An oversized catch-up is surfaced as `HISTORY_WINDOW_EXCEEDED` rather than advancing the cursor silently.
 
-The EA logs published closed bars and has no strategy consumer yet. Source compilation passed with 0 errors and 0 warnings; active MT5 runtime and dedicated M2 regression tests remain pending. The research and acceptance record is [M2 market data](research/M2_MULTITIMEFRAME_MARKET_DATA_2026-12-23.md).
+The EA logs published closed bars. M2 was accepted on the recorded user-reported 27/27 MT5 self-test and M5-chart candle-event evidence; the detailed evidence is in [M2 market data](research/M2_MULTITIMEFRAME_MARKET_DATA_2026-12-23.md).
 
 ## M0 MT5 history exporter v1.1
 
@@ -73,3 +73,9 @@ The initial risk reference is `ACCOUNT_EQUITY`. The three-slot function only che
 `SwingDetector.mqh` accepts only M2 closed `P75Candle` inputs and confirms a strict two-left/two-right pivot after the second right bar closes. `MarketStructure.mqh` silently replays each timeframe cache when that M2 series becomes ready, then processes its queued and future M2 updates. Replay stops before the pending update tail so those closed bars are still published once. Repeated initialization preserves existing state. Each `CMarketStructureSeries` has an independent detector, bounded swing store, bias, protected reference and duplicate-break state. `StructureTypes.mqh` defines IDs and event records. The EA logs confirmed swings and structure events outside the core state machine. M4 contains no signal or broker execution logic.
 
 The implementation labels equal swings separately and leaves incomplete/conflicting pairs as `UNKNOWN`. BOS continues only an established bias through an unbroken HH/LL; CHoCH close-breaks the protected HL/LH, invalidates that reference and leaves bias `UNKNOWN` pending an opposite confirmed pair. Wicks do not trigger structural breaks.
+
+## M5 AMD state machine — implementation pending runtime acceptance
+
+`AMDTypes.mqh` defines price-pattern sequence and transition records. `AMDRangeDetector.mqh` builds a frozen H4 envelope from four alternating, confirmed M4 swings and measures close containment plus diagnostic Wilder ATR(14). `AMDStateMachine.mqh` requires a one-tick range sweep, same/next-bar close reclaim, aligned post-reclaim M4 BOS, and two consecutive closes outside the opposite boundary before confirming distribution. Gaps and failed sequences remain explicit; completed distribution records are immutable. The rules are documented in [the M5 research specification](research/M5_AMD_STATE_MACHINE.md).
+
+`AMDEngine.mqh` owns an independent H4 stream and reuses M2 closed candles and M4 confirmed structure. Read-only `SwingCount`/`GetSwing` accessors expose existing M4 history; they do not alter M4 calculations. The EA processes M4 first and then passes the same H4 candle, structure snapshot, and events into M5. It logs state transitions only; M5 adds no signal or broker execution. Current Python reference tests pass, while MetaEditor and active MT5 acceptance remain pending.
