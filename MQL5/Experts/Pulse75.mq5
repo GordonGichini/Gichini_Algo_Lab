@@ -3,12 +3,98 @@
 #property version   "1.00"
 #property description "PULSE75 - Signal Intelligence Engine"
 
+#include "..\Include\PULSE75\MarketData.mqh"
+#include "..\Include\PULSE75\InstrumentRiskContext.mqh"
+#include "..\Include\PULSE75\MarketStructure.mqh"
+
 input double InpRiskPercent       = 1.0;
 input int    InpMaxActiveSetups   = 3;
 input bool   InpEnableBuySignals  = true;
 input bool   InpEnableSellSignals = true;
 
 datetime g_lastBarTime = 0;
+CMarketDataEngine g_marketData;
+P75SeriesStatus g_lastLoggedStatus[5];
+bool g_statusWasLogged[5];
+P75InstrumentRiskSpec g_riskSpec;
+CMarketStructureEngine g_marketStructure;
+bool g_marketStructureReady=false;
+
+void LogStructureEvent(const P75StructureEvent &event)
+{
+   Print(
+      "PULSE75 structure event: type=", P75StructureEventName(event.event_type),
+      " symbol=", event.symbol,
+      " timeframe=", EnumToString(event.timeframe),
+      " swing_id=", event.swing_id,
+      " swing_class=", P75SwingClassName(event.swing_class),
+      " direction=", (event.direction==P75_SWING_HIGH ? "HIGH" : "LOW"),
+      " pivot=", TimeToString(event.pivot_timestamp),
+      " swing_confirm=", TimeToString(event.swing_confirmation_timestamp),
+      " break_candle=", (event.break_candle_timestamp>0 ? TimeToString(event.break_candle_timestamp) : "n/a"),
+      " confirmed_on=", TimeToString(event.confirmation_timestamp),
+      " break_price=", DoubleToString(event.break_price,(int)SymbolInfoInteger(event.symbol,SYMBOL_DIGITS)),
+      " prior=", P75StructureBiasName(event.prior_state),
+      " state=", P75StructureBiasName(event.new_state),
+      " reason=", P75StructureReasonName(event.reason_code),
+      " event_id=", event.event_id
+   );
+}
+
+void PollMarketData()
+{
+   g_marketData.Poll();
+   // Register a timeframe once M2 finishes synchronizing it. Initialize() is
+   // idempotent and leaves the pending M2 update tail for normal publication.
+   bool structureWasReady=g_marketStructureReady;
+   g_marketStructureReady=g_marketStructure.Initialize(g_marketData);
+   if(g_marketStructureReady && !structureWasReady)
+      Print("PULSE75 market-structure engine: synchronized series available.");
+
+   for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
+   {
+      P75SeriesStatus currentStatus = g_marketData.StatusAt(seriesIndex);
+      if(!g_statusWasLogged[seriesIndex] || currentStatus != g_lastLoggedStatus[seriesIndex])
+      {
+         Print(
+            "PULSE75 market-data series state: ",
+            EnumToString(g_marketData.TimeframeAt(seriesIndex)),
+            " status=",
+            g_marketData.StatusName(seriesIndex),
+            " cached_closed_bars=",
+            g_marketData.CachedCount(seriesIndex)
+         );
+         g_lastLoggedStatus[seriesIndex] = currentStatus;
+         g_statusWasLogged[seriesIndex] = true;
+      }
+
+      for(int updateIndex = 0; updateIndex < g_marketData.UpdateCount(seriesIndex); updateIndex++)
+      {
+         P75Candle candle;
+         if(!g_marketData.GetUpdate(seriesIndex, updateIndex, candle))
+            continue;
+
+         Print(
+            "PULSE75 closed candle loaded: ",
+            candle.symbol,
+            " ",
+            EnumToString(candle.timeframe),
+            " ",
+            TimeToString(candle.timestamp)
+         );
+         if(g_marketStructureReady && g_marketStructure.IsReady(candle.timeframe))
+         {
+            P75StructureEvent structureEvents[];
+            if(g_marketStructure.ProcessCandle(candle,true,structureEvents))
+               for(int eventIndex=0;eventIndex<ArraySize(structureEvents);eventIndex++)
+                  LogStructureEvent(structureEvents[eventIndex]);
+            else
+               Print("PULSE75 market structure rejected candle: ",candle.symbol," ",
+                     EnumToString(candle.timeframe)," ",TimeToString(candle.timestamp));
+         }
+      }
+   }
+}
 
 //+------------------------------------------------------------------+
 //| Expert initialization                                            |
@@ -22,6 +108,7 @@ int OnInit()
    Print("Chart timeframe: ", EnumToString(_Period));
    Print("Risk reference: ", InpRiskPercent, "%");
    Print("Maximum active setups: ", InpMaxActiveSetups);
+   Print("Risk capital basis: ACCOUNT_EQUITY (M3 policy)");
    Print("==================================");
 
    double tickSize = SymbolInfoDouble(
@@ -52,11 +139,45 @@ int OnInit()
    Print("Minimum volume: ", volumeMin);
    Print("Maximum volume: ", volumeMax);
    Print("Volume step: ", volumeStep);
+   if(P75LoadInstrumentRiskSpec(_Symbol,g_riskSpec))
+      Print("Risk context ready; account currency: ",g_riskSpec.account_currency,
+            ", profit currency: ",g_riskSpec.profit_currency,
+            ", calc mode: ",g_riskSpec.calculation_mode);
+   else
+      Print("WARNING: Risk context unavailable; hypothetical risk calculations will be rejected.");
 
    if(tickSize <= 0 || tickValue <= 0)
       Print("WARNING: Verify tick specifications before risk calculations.");
 
    g_lastBarTime = iTime(_Symbol, _Period, 0);
+
+   if(!g_marketData.Initialize(_Symbol))
+      Print("PULSE75 market-data engine: symbol unavailable: ", _Symbol);
+   else
+   {
+      g_marketStructureReady=g_marketStructure.Initialize(g_marketData);
+      if(!g_marketStructureReady)
+         Print("PULSE75 market-structure engine: no synchronized M2 series available; waiting for history.");
+      for(int structureIndex=0;structureIndex<g_marketData.TimeframeCount();structureIndex++)
+      {
+         P75StructureSnapshot snapshot;
+         if(g_marketStructureReady && g_marketStructure.Snapshot(g_marketData.TimeframeAt(structureIndex),snapshot))
+            Print("PULSE75 market-structure state: ",EnumToString(snapshot.timeframe),
+                  " closed_bars_through=",TimeToString(snapshot.last_closed_timestamp),
+                  " retained_swings=",snapshot.retained_swings,
+                  " bias=",P75StructureBiasName(snapshot.bias),
+                  " insufficient_data=",(snapshot.retained_swings<4));
+         else
+            Print("PULSE75 market-structure insufficient data: ",EnumToString(g_marketData.TimeframeAt(structureIndex)),
+                  " market_data_status=",g_marketData.StatusName(structureIndex));
+      }
+   }
+   for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
+   {
+      g_lastLoggedStatus[seriesIndex] = g_marketData.StatusAt(seriesIndex);
+      g_statusWasLogged[seriesIndex] = true;
+   }
+   EventSetTimer(1);
 
    Print("PULSE75 INITIALIZED SUCCESSFULLY");
 
@@ -68,7 +189,16 @@ int OnInit()
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
 {
+   EventKillTimer();
    Print("PULSE75 stopped. Reason: ", reason);
+}
+
+//+------------------------------------------------------------------+
+//| Timer fallback for independent timeframe polling                |
+//+------------------------------------------------------------------+
+void OnTimer()
+{
+   PollMarketData();
 }
 
 //+------------------------------------------------------------------+
@@ -76,6 +206,8 @@ void OnDeinit(const int reason)
 //+------------------------------------------------------------------+
 void OnTick()
 {
+   PollMarketData();
+
    datetime currentBarTime = iTime(_Symbol, _Period, 0);
 
    if(currentBarTime == 0)
@@ -90,11 +222,5 @@ void OnTick()
          TimeToString(currentBarTime)
       );
 
-      // Future integration:
-      // 1. Update multi-timeframe data
-      // 2. Update market structure
-      // 3. Evaluate AMD conditions
-      // 4. Validate sniper entries
-      // 5. Generate signals
    }
 }

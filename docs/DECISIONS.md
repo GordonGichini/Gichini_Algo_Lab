@@ -1,5 +1,35 @@
 # Decisions and assumptions
 
+## 2026-12-24 — M4 confirmed pivot and break conventions
+
+- **Decision:** use strict two-left/two-right confirmed pivots, with half-tick tolerance for ties; dual outside-bar pivots are ambiguous and discarded. Store pivot and confirmation candle timestamps separately.
+- **Decision:** label highs and lows only against the prior confirmed swing of the same direction. Bias is bullish only on HH+HL, bearish only on LH+LL; all incomplete or conflicting pairs remain UNKNOWN.
+- **Decision:** require a closed-candle close beyond an eligible confirmed reference by more than half a tick. BOS is with existing bias through the latest unbroken HH/LL. CHoCH is against bias through its protected HL/LH; it invalidates that swing and moves bias to UNKNOWN until the opposite pair confirms.
+- **Context:** MQL5 fractals provide a familiar two-right-bar confirmation pattern, but SMC/ICT BOS/CHoCH conventions differ. These are testable PULSE75 conventions, not universal terms or predictive claims.
+- **Consequence:** M4 is causal and non-repainting after confirmation, but incurs two closed-bar confirmation delay. ATR/ZigZag significance filtering is deferred; the engine describes pivots without claiming significance.
+- **Fixture correction:** the 2026-12-24 self-test's intended bullish HL (95 at index 8) was not a pivot because index 6 had low 93; the mirrored bearish LH (105 at index 8) was not a pivot because index 6 had high 107. Corrected those neighboring fixture values without changing pivot rules or expected outcomes. The original 10 failures remain part of the research record pending corrected MT5 rerun.
+- **Integration:** initialize each timeframe when M2 marks it ready, replay cached candles before any pending update tail, and preserve existing state on repeated initialization. This supports asynchronous history readiness without losing queued closed-bar events.
+
+## 2026-12-23 — M3 risk reference capital
+
+- **Decision:** calculate the locked 1% per-setup hypothetical risk budget from `ACCOUNT_EQUITY`.
+- **Context:** equity responds to floating gains and losses; balance only changes when P/L is realized. The user selected equity for M3.
+- **Consequence:** floating drawdown reduces the next setup's monetary budget. This does not establish that 1% is optimal or prevent losses beyond a stop estimate. The M3 calculator remains advisory and submits no orders.
+
+## 2026-12-23 — M3 instrument P/L and volume policy
+
+- **Decision:** call MT5 `OrderCalcProfit()` at supplied hypothetical entry/stop/target prices; capture live symbol properties as context, not as a generic Forex tick-value formula.
+- **Decision:** floor volume to the broker-reported grid, reject if minimum volume exceeds the risk budget, and cap at the largest allowed grid volume when calculated volume exceeds maximum.
+- **Consequence:** outputs are current-condition account-currency estimates, not guaranteed fills. Caller-supplied adverse price buffers and extra round-trip cost can model assumptions; zero cost means costs were not supplied.
+- **Decision:** capacity accepts a new initial virtual setup only while active count is below three. Lifecycle/slot tracking remains for M8.
+
+## 2026-12-23 — M2 market-data boundary
+
+- **Decision:** keep the engine in `MQL5/Include/PULSE75/MarketData.mqh`; the EA polls it and later strategy modules consume its cache/update interface.
+- **Decision:** support W1, D1, H4, H1, and M15 independently. Read shift 1 closed candles only; preserve native MT5 broker-server `datetime` and never forward-fill or synthesize a missing candle.
+- **Decision:** bound each series cache and catch-up window to 256 bars. If the last processed timestamp falls outside the returned window, report `HISTORY_WINDOW_EXCEEDED` and require recovery rather than silently jumping forward.
+- **Consequence:** synchronization, synchronized-empty, invalid data, and request error states remain distinct. `READY` means usable returned data, not complete history or contiguous candles. Runtime acceptance is pending.
+
 Record material decisions here with date, context, decision, and consequences. Proposed strategy rules remain hypotheses until specified and tested.
 
 ## 2026-12-17 — canonical repository
