@@ -72,4 +72,4 @@ Passed according to the user's prior MT5 report: fresh compile, attach to V75 M1
 
 ## Later milestones
 
-M2 is complete at pushed commit `d6e6ed3`. The user reports the deterministic MT5 self-test passed 27 checks with zero failures and that the EA initialized and detected candle events on M5. Runtime output was not retained in Git. M3–M9 and broader Deriv platform phases remain unimplemented.
+M2 is complete at pushed implementation commit `d6e6ed3`; the M2 evidence closeout is pushed as `ea7301d`. The user reports the deterministic MT5 self-test passed 27 checks with zero failures and that the EA initialized and detected candle events on M5. M3 runtime acceptance is complete on user-reported 2026-12-24 evidence: 43 risk self-test checks, 0 failures, no orders submitted. The V75 USD 0.12 equity case correctly rejects minimum volume (about USD 0.06 estimated loss versus the USD 0.0012 budget). The historical first M3 run's 6/32 failures and their corrections remain in the [M3 research report](research/M3_HYPOTHETICAL_RISK_ENGINE.md). M3 changes are still uncommitted. M4 has not started; later milestones remain unimplemented.

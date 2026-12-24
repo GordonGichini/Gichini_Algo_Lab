@@ -60,4 +60,10 @@ The public `active_symbols` smoke test matched `Volatility 75 Index` to API symb
 
 ## Later components
 
-Market structure, liquidity, AMD, FVG/CE, signals, risk, and virtual trade tracking should be added only after data behavior is verified and each module has a testable contract.
+Market structure, liquidity, AMD, FVG/CE, signals, and virtual trade tracking should be added only after data behavior is verified and each module has a testable contract.
+
+# M3 hypothetical risk layer
+
+`RiskTypes.mqh` defines input, instrument-context and result structures. `RiskCalculator.mqh` owns deterministic validation, buffered hypothetical prices, a 1% budget, volume-grid flooring, and setup-capacity decisions. `InstrumentRiskContext.mqh` reads live symbol/account properties and calls `OrderCalcProfit()` at one lot and then at the selected volume. Final results distinguish gross buffered-target reward, explicit modeled costs, net reward, selected-volume stop loss, actual risk percentage, and R:R. It contains no order submission or modification calls. The EA currently loads/logs the risk context at initialization; a future signal module can request a calculation when it has a complete hypothetical setup.
+
+The initial risk reference is `ACCOUNT_EQUITY`. The three-slot function only checks a supplied active count; it does not maintain setup state. `OrderCalcMargin()` is intentionally separate from stop-loss risk and is not used to derive position size. Price buffers and explicit extra cost assumptions must be supplied by a caller; zero extra cost means costs are omitted.

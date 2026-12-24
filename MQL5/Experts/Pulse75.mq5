@@ -4,6 +4,7 @@
 #property description "PULSE75 - Signal Intelligence Engine"
 
 #include "..\Include\PULSE75\MarketData.mqh"
+#include "..\Include\PULSE75\InstrumentRiskContext.mqh"
 
 input double InpRiskPercent       = 1.0;
 input int    InpMaxActiveSetups   = 3;
@@ -14,6 +15,7 @@ datetime g_lastBarTime = 0;
 CMarketDataEngine g_marketData;
 P75SeriesStatus g_lastLoggedStatus[5];
 bool g_statusWasLogged[5];
+P75InstrumentRiskSpec g_riskSpec;
 
 void PollMarketData()
 {
@@ -66,6 +68,7 @@ int OnInit()
    Print("Chart timeframe: ", EnumToString(_Period));
    Print("Risk reference: ", InpRiskPercent, "%");
    Print("Maximum active setups: ", InpMaxActiveSetups);
+   Print("Risk capital basis: ACCOUNT_EQUITY (M3 policy)");
    Print("==================================");
 
    double tickSize = SymbolInfoDouble(
@@ -96,6 +99,12 @@ int OnInit()
    Print("Minimum volume: ", volumeMin);
    Print("Maximum volume: ", volumeMax);
    Print("Volume step: ", volumeStep);
+   if(P75LoadInstrumentRiskSpec(_Symbol,g_riskSpec))
+      Print("Risk context ready; account currency: ",g_riskSpec.account_currency,
+            ", profit currency: ",g_riskSpec.profit_currency,
+            ", calc mode: ",g_riskSpec.calculation_mode);
+   else
+      Print("WARNING: Risk context unavailable; hypothetical risk calculations will be rejected.");
 
    if(tickSize <= 0 || tickValue <= 0)
       Print("WARNING: Verify tick specifications before risk calculations.");

@@ -15,7 +15,7 @@ Development proceeds in dependency order. A milestone is complete only with work
 6. **M5 — AMD state machine**, only after its inputs and definitions are sufficiently specified.
 7. **M6 — Liquidity sweeps, FVGs, and CE** with lifecycle and expiry rules.
 8. **M7 — Explainable signal generation and validation**.
-9. **M3 — Hypothetical risk calculator** (Jira sequence dependency should be checked against implementation dependencies; no live execution).
+9. **M3 — Hypothetical risk calculator** (runtime-accepted 2026-12-24; no live execution).
 10. **M8 — Virtual trade tracking**.
 
 ## Phase 3 — contract intelligence
@@ -38,4 +38,4 @@ Only after analytical validation, consider dashboards, signal reporting, portfol
 
 M0 core historical-data infrastructure and checkpoint/resume validation are complete: the 2026-12-23 six-timeframe export passed structural validation and the H4 checkpoint resumed successfully. Expand H1/M15/M1 beyond the 20,000-bar limit where history is available and assess coverage as a separate task. W1/D1/H4 reached the available terminal boundary, which does not establish broker-wide completeness. The M1 tick-gap investigation is complete but does not establish whether the broker generated ticks during those intervals. Do not start AMD implementation before data readiness and explicit rule definitions.
 
-M2 is complete. M3 hypothetical risk calculation is the next milestone; keep it independent of broker execution and retain the M0 coverage limitations above.
+M2 and M3 are complete. M3's user-reported active-terminal self-test passed 43/43 checks and correctly rejected a setup whose minimum permitted volume exceeded the equity-based 1% risk budget. M3 added no broker execution. M4 has not started; do not begin it in this release-preparation task. Retain the M0 coverage limitations above.

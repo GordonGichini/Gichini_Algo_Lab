@@ -12,9 +12,13 @@ Expand H1/M15/M1 beyond the 20,000-bar configured limit where MT5 history permit
 
 The M0 exporter and M2 implementation are committed on `feat/m0-historical-pagination`; the M2 implementation commit is `d6e6ed3` and its remote ref matched during this audit. PR #1 is open against `main`. Do not merge it. Update Jira issue G1CH1N1-38 to record completed M0 core work and track H1/M15/M1 coverage expansion separately.
 
-## Next milestone: M3 risk engine
+## M2 milestone record
 
-M2 is complete at `d6e6ed3`; the user reports 27/27 MQL5 self-test checks passed and M5 initialization/candle events were observed. M3 is the next milestone. Use Account Equity for the locked 1% per-setup risk basis. Keep the math independent of order execution, source contract economics from MT5 runtime properties and `OrderCalcProfit`, and report account-currency estimates with their cost/precision limitations.
+M2 is complete at `d6e6ed3`; the user reports 27/27 MQL5 self-test checks passed and M5 initialization/candle events were observed. M3 is now runtime-accepted and documented below.
+
+## M3 release handoff
+
+M3 runtime acceptance is recorded in the research report: the user reports 43 checks, 0 failures on 2026-12-24, including live V75 `OrderCalcProfit()` diagnostics and correct minimum-volume rejection at USD 0.12 equity. The current branch changes are prepared for review but remain uncommitted. The next single action is to review the final file list and create the M3 commit; do not start M4 as part of that action.
 
 ## Constraints
 

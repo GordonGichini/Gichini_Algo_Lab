@@ -38,6 +38,18 @@ The suite covers well-formed pages, within-page disorder, overlap, no backward p
 - `MQL5/Scripts/PULSE75_TestMarketData.mq5` contains 27 deterministic checks for timeframe slots, synchronization/empty/error states, OHLC validation, physical ordering, duplicate timestamps, and cursor recovery at/beyond the 256-bar boundary. The user reports the MT5 run passed **27 checks, 0 failures**.
 - The user also reports that the EA initialized and detected candle events on an M5 chart. These runtime outputs were not retained in Git. M2 is recorded complete on the supplied evidence; no market-history completeness claim follows from it.
 
+## M3 hypothetical risk engine
+
+- `MQL5/Scripts/PULSE75_TestRisk.mq5` exercises pure BUY/SELL sizing, risk budget, volume step/cap/min rejection, target/stop validation, cost/buffer handling and setup capacity, then reads the live `Volatility 75 Index` specification and checks BUY/SELL `OrderCalcProfit` signs and selected-volume risk.
+- User-reported active MT5 runtime on 2026-12-24: **43 checks, 0 failures**, no orders submitted. Timeframe M15, symbol `Volatility 75 Index`, account currency USD. Live BUY and SELL stop/target `OrderCalcProfit()` calls succeeded with error 0 and returned -1.00/+1.00 USD. An invalid-symbol negative test returned false/error 4758 as expected.
+- Runtime account equity was USD 0.12; 1% budget was USD 0.0012. Raw theoretical volume was 0.000200333890, below the 0.01 minimum. Minimum-volume estimated loss was about USD 0.06 (50% of equity), so `MIN_VOLUME_EXCEEDS_RISK` is a successful safety rejection. No minimum risk floor was introduced.
+- The live symbol properties reported were digits 2, calculation mode 4, tick size 0.01, tick value 0.0001, contract size 1.0, volume min 0.01, max 15.0, step 0.001, profit/margin/account currencies USD. These are runtime observations; sizing uses `OrderCalcProfit()`, not a generic tick-value formula.
+- The first reported run had 32 checks and 6 failures. Three pure-result assertions reused a result overwritten by the volume-floor fixture. The other live assertions lacked high-precision logs; the adapter could return `NONPOSITIVE_REWARD` with stale provisional R:R fields. Those source/test issues were corrected before the accepted 43/0 run.
+- The user supplied the successful runtime summary; a separate MetaEditor error/warning transcript was not provided. Runtime acceptance is recorded without claiming a specific compiler warning count. The Python suite and syntax compilation are independently run in this release review.
+- `tests/test_risk_reference.py` is an independent Python arithmetic oracle for fixed capital, floor normalization, sub-cent monetary fields, reward/R:R consistency, modeled cost, min/max policies, and zero/invalid P/L fixtures. It does not execute MQL5 production functions.
+- The revised MQL5 self-test source contains 43 assertions, including a deliberately invalid symbol `OrderCalcProfit()` call and high-precision diagnostics. The user reports the active-terminal execution passed **43 checks, 0 failures** on 2026-12-24. The successful runtime summary did not include a separate MetaEditor error/warning transcript.
+- Release-review Python suite: **22 tests passed** (16 existing validator tests plus 6 M3 arithmetic reference tests). Syntax compilation of `tools/validate_export.py`, `tests/test_validate_export.py`, and `tests/test_risk_reference.py` passed; `git diff --check` passed.
+
 ## MT5 compile and checkpoint/resume test
 
 1. Launch the retained terminal and use **File → Open Data Folder** to verify its active Data Folder.

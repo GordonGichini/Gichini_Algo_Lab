@@ -1,5 +1,18 @@
 # Decisions and assumptions
 
+## 2026-12-23 — M3 risk reference capital
+
+- **Decision:** calculate the locked 1% per-setup hypothetical risk budget from `ACCOUNT_EQUITY`.
+- **Context:** equity responds to floating gains and losses; balance only changes when P/L is realized. The user selected equity for M3.
+- **Consequence:** floating drawdown reduces the next setup's monetary budget. This does not establish that 1% is optimal or prevent losses beyond a stop estimate. The M3 calculator remains advisory and submits no orders.
+
+## 2026-12-23 — M3 instrument P/L and volume policy
+
+- **Decision:** call MT5 `OrderCalcProfit()` at supplied hypothetical entry/stop/target prices; capture live symbol properties as context, not as a generic Forex tick-value formula.
+- **Decision:** floor volume to the broker-reported grid, reject if minimum volume exceeds the risk budget, and cap at the largest allowed grid volume when calculated volume exceeds maximum.
+- **Consequence:** outputs are current-condition account-currency estimates, not guaranteed fills. Caller-supplied adverse price buffers and extra round-trip cost can model assumptions; zero cost means costs were not supplied.
+- **Decision:** capacity accepts a new initial virtual setup only while active count is below three. Lifecycle/slot tracking remains for M8.
+
 ## 2026-12-23 — M2 market-data boundary
 
 - **Decision:** keep the engine in `MQL5/Include/PULSE75/MarketData.mqh`; the EA polls it and later strategy modules consume its cache/update interface.
