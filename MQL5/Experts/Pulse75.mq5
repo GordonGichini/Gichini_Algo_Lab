@@ -7,11 +7,19 @@
 #include "..\Include\PULSE75\InstrumentRiskContext.mqh"
 #include "..\Include\PULSE75\MarketStructure.mqh"
 #include "..\Include\PULSE75\AMDEngine.mqh"
+#include "..\Include\PULSE75\LiquidityFVGEngine.mqh"
 
 input double InpRiskPercent       = 1.0;
 input int    InpMaxActiveSetups   = 3;
 input bool   InpEnableBuySignals  = true;
 input bool   InpEnableSellSignals = true;
+input int    InpM6EqualToleranceTicks = 1;
+input int    InpM6MinimumClusterMembers = 2;
+input int    InpM6MinimumSweepTicks = 1;
+input int    InpM6ReclaimWindowBars = 1;
+input int    InpM6MinimumFVGTicks = 1;
+input int    InpM6LevelCapacity = 128;
+input int    InpM6FVGCapacity = 256;
 
 datetime g_lastBarTime = 0;
 CMarketDataEngine g_marketData;
@@ -22,6 +30,21 @@ CMarketStructureEngine g_marketStructure;
 bool g_marketStructureReady=false;
 CAMDEngine g_amd;
 bool g_amdReady=false;
+CM6Engine g_m6;
+bool g_m6Ready=false;
+string g_m6LastDiagnosticStatus[5];
+bool g_m6DiagnosticWasLogged[5];
+
+void M6ConfigFromInputs(P75M6Config &config)
+{
+   config.equal_tolerance_ticks=InpM6EqualToleranceTicks;
+   config.minimum_cluster_members=InpM6MinimumClusterMembers;
+   config.minimum_sweep_penetration_ticks=InpM6MinimumSweepTicks;
+   config.reclaim_window_bars=InpM6ReclaimWindowBars;
+   config.minimum_fvg_ticks=InpM6MinimumFVGTicks;
+   config.level_capacity=InpM6LevelCapacity;
+   config.fvg_capacity=InpM6FVGCapacity;
+}
 
 void LogStructureEvent(const P75StructureEvent &event)
 {
@@ -62,6 +85,63 @@ void LogAMDEvent(const P75AMDEvent &event)
          " price_pattern_hypothesis=",event.price_pattern_hypothesis);
 }
 
+void LogM6Event(const P75M6Event &event)
+{
+   Print("PULSE75 M6 event: kind=",P75M6EventName(event.kind),
+         " symbol=",event.symbol," timeframe=",EnumToString(event.timeframe),
+         " object=",event.object_id," candle=",TimeToString(event.candle_at),
+         " price=",DoubleToString(event.price,(int)SymbolInfoInteger(event.symbol,SYMBOL_DIGITS)),
+         " penetration_ticks=",DoubleToString(event.penetration_ticks,2),
+         " level_state=",(int)event.level_state," fvg_state=",(int)event.fvg_state,
+         " amd_context=",(event.timeframe==PERIOD_H4 ? P75AMDStateName(event.amd_state) : "n/a"),
+         " price_pattern_hypothesis=",event.price_pattern_hypothesis);
+}
+
+void LogM6SeriesDiagnostics()
+{
+   for(int i=0;i<g_marketData.TimeframeCount();i++)
+   {
+      ENUM_TIMEFRAMES timeframe=g_marketData.TimeframeAt(i);
+      string status=g_m6.StatusName(timeframe);
+      if(g_m6DiagnosticWasLogged[i] && status==g_m6LastDiagnosticStatus[i]) continue;
+      datetime lastClosed=g_m6.LastProcessed(timeframe);
+      Print("PULSE75 M6 series status: symbol=",g_marketData.Symbol(),
+            " timeframe=",EnumToString(timeframe),
+            " ready=",g_m6.Ready(timeframe)," status=",status,
+            " replayed_closed_bars=",g_m6.ReplayCount(timeframe),
+            " last_processed_closed=",(lastClosed>0 ? TimeToString(lastClosed) : "n/a"),
+            " liquidity_levels=",g_m6.LevelCount(timeframe),
+            " fvg_records=",g_m6.FVGCount(timeframe));
+      g_m6LastDiagnosticStatus[i]=status;
+      g_m6DiagnosticWasLogged[i]=true;
+   }
+}
+
+void LogM6CandleSummary(const P75Candle &candle,const bool processed,const bool timestampGap,
+                        const P75M6Event &events[])
+{
+   int liquidityEvents=0, fvgTransitions=0, capacityWarnings=0, dataGapWarnings=0;
+   for(int i=0;i<ArraySize(events);i++)
+   {
+      if(events[i].kind<=P75_M6_EVENT_LEVEL_UNAVAILABLE) liquidityEvents++;
+      else if(events[i].kind>=P75_M6_EVENT_FVG_FORMED && events[i].kind<=P75_M6_EVENT_FVG_UNAVAILABLE) fvgTransitions++;
+      if(events[i].kind==P75_M6_EVENT_CAPACITY_EXHAUSTED) capacityWarnings++;
+      if(events[i].kind==P75_M6_EVENT_LEVEL_UNAVAILABLE || events[i].kind==P75_M6_EVENT_FVG_UNAVAILABLE) dataGapWarnings++;
+   }
+   string result=(processed ? "PROCESSED" : "REJECTED:"+g_m6.ProcessingReason(candle));
+   Print("PULSE75 M6 candle: symbol=",candle.symbol,
+         " timeframe=",EnumToString(candle.timeframe),
+         " timestamp=",TimeToString(candle.timestamp),
+         " result=",result,
+         " timestamp_gap_detected=",timestampGap,
+         " liquidity_levels=",g_m6.LevelCount(candle.timeframe),
+         " fvg_records=",g_m6.FVGCount(candle.timeframe),
+         " liquidity_events=",liquidityEvents,
+         " fvg_transitions=",fvgTransitions,
+         " capacity_warnings=",capacityWarnings,
+         " data_gap_warnings=",dataGapWarnings);
+}
+
 void PollMarketData()
 {
    g_marketData.Poll();
@@ -77,6 +157,11 @@ void PollMarketData()
       if(g_amdReady)
          Print("PULSE75 AMD engine initialized on H4; output is descriptive price-pattern evidence.");
      }
+   bool m6WasReady=g_m6Ready;
+   P75M6Config m6Config; M6ConfigFromInputs(m6Config);
+   g_m6Ready=g_m6.Initialize(g_marketData,g_marketStructure,m6Config);
+   LogM6SeriesDiagnostics();
+   if(g_m6Ready && !m6WasReady) Print("PULSE75 M6 coordinator active; per-timeframe readiness is reported separately.");
 
    for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
    {
@@ -128,6 +213,20 @@ void PollMarketData()
                                       ArraySize(structureEvents),amdEvents))
                   for(int amdIndex=0;amdIndex<ArraySize(amdEvents);amdIndex++)
                      LogAMDEvent(amdEvents[amdIndex]);
+              }
+            if(structureProcessed)
+              {
+               P75AMDSequence amdContext; ZeroMemory(amdContext);
+               bool amdAvailable=(candle.timeframe==PERIOD_H4 && g_amdReady && g_amd.Snapshot(amdContext));
+               datetime priorM6Closed=g_m6.LastProcessed(candle.timeframe);
+               int timeframeSeconds=PeriodSeconds(candle.timeframe);
+               bool timestampGap=(priorM6Closed>0 && timeframeSeconds>0 &&
+                                  candle.timestamp-priorM6Closed!=timeframeSeconds);
+               P75M6Event m6Events[];
+               bool m6Processed=g_m6.ProcessCandle(candle,g_marketStructure,amdContext,amdAvailable,m6Events);
+               LogM6CandleSummary(candle,m6Processed,timestampGap,m6Events);
+               if(m6Processed)
+                  for(int m6Index=0;m6Index<ArraySize(m6Events);m6Index++) LogM6Event(m6Events[m6Index]);
               }
          }
       }
@@ -227,6 +326,11 @@ int OnInit()
             Print("PULSE75 AMD H4 state: UNKNOWN; waiting for synchronized M2/M4 history.");
         }
    }
+   P75M6Config m6Config; M6ConfigFromInputs(m6Config);
+   g_m6Ready=g_m6.Initialize(g_marketData,g_marketStructure,m6Config);
+   LogM6SeriesDiagnostics();
+   if(g_m6Ready) Print("PULSE75 M6 coordinator active; per-timeframe readiness is reported separately.");
+   else Print("PULSE75 M6 coordinator waiting; per-timeframe diagnostics show readiness blockers.");
    for(int seriesIndex = 0; seriesIndex < g_marketData.TimeframeCount(); seriesIndex++)
    {
       g_lastLoggedStatus[seriesIndex] = g_marketData.StatusAt(seriesIndex);

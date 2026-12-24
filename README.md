@@ -1,12 +1,12 @@
 # PULSE75 / Deriv Quant
 
-PULSE75 is a quantitative research project for Deriv synthetic markets, initially targeting Volatility 75 Index. The EA remains signal-only: it logs chart/symbol information and new candles, does not implement strategy signals, and does not submit or modify broker orders.
+PULSE75 is a quantitative research project for Deriv synthetic markets, initially targeting Volatility 75 Index. The EA remains signal-only: M2–M6 modules describe closed-candle price and risk context; they do not generate trade signals or submit/modify broker orders.
 
 ## Current status
 
 - M1's source audit found initialization and candle logging only, with no order APIs. The M2 integration now changes the EA source; the previous EA hash match to the retained installation no longer describes the current repository source.
 - The standalone history exporter has bounded backward pagination and checkpoint/resume. The latest six-timeframe paginated export and controlled H4 interruption/resume test completed on 2026-12-23; all six exports passed structural validation.
-- M5 is source-complete in the current working tree on `feat/m5-amd-state-machine`, based on M4 commit `6fefe87`. Python reference tests pass and the user supplied standalone MT5 evidence reports 35 checks, 0 failures. Production EA compilation and M15 runtime integration remain pending. Seven source, test, and research files are still untracked and must be reviewed before an M5 release commit.
+- M5 source-complete release is the parent baseline at `e03d77a`; user-provided evidence records standalone 35/0, production EA compilation, and H4/M15 runtime logs. The current M6 branch is based on that source-complete M5 commit.
 - W1/D1/H4 reached the available terminal boundary. H1/M15/M1 reached the 20,000-bar configured limit; coverage expansion for those timeframes remains outstanding. No broker-wide completeness claim is made.
 - The M1 tick-gap investigation is recorded in [its report](docs/research/M0_M1_TICK_GAP_DIAGNOSTIC_2026-12-19.md); its observed gaps remain qualified as missing from the returned MT5 tick history.
 - Runtime export, resume, and coverage results are in [the M0 report](docs/research/M0_V75_EXPORT_2026-12-19.md).
@@ -14,6 +14,7 @@ PULSE75 is a quantitative research project for Deriv synthetic markets, initiall
 - M3 hypothetical risk engine is runtime-accepted from the user-reported 2026-12-24 MT5 self-test: 43 checks, 0 failures, no orders submitted. On USD 0.12 equity, 1% is USD 0.0012; the engine correctly rejects the 0.01 minimum volume because its estimated stop loss is about USD 0.06 (50% of equity). The module uses an equity-based budget, `OrderCalcProfit()` and safe volume normalization. See the [M3 research and implementation record](docs/research/M3_HYPOTHETICAL_RISK_ENGINE.md).
 - M4 market structure is the accepted base milestone for this M5 branch at `6fefe87`. The base commit's retained docs record the earlier 79-check/10-failure run and do not contain a corrected MT5 runtime transcript; M5 does not claim that transcript as verified evidence. See the [M4 research and rules](docs/research/M4_MARKET_STRUCTURE_ENGINE.md).
 - M5 is a descriptive, closed-bar H4 price-pattern classifier. It does not submit signals or orders and cannot infer participant intent, actual liquidity, or predictive value. Acceptance requires MetaEditor compilation, the MQL self-test, and active MT5 integration evidence. See the [M5 specification and research record](docs/research/M5_AMD_STATE_MACHINE.md).
+- M6 implementation is in progress on `feat/m6-liquidity-fvg-ce`: independent W1/D1/H4/H1/M15 liquidity/FVG series consume M2 closed candles and M4 confirmed swings. Python suite passes 69 tests. The corrected MQL self-test passed 52/52 on V75 H4 in active MT5 on 2026-12-24 at 13:16:25. Production M6 initialization is demonstrated on V75 M15; five-timeframe closed-candle processing is not fully confirmed. See the [M6 specification and research record](docs/research/M6_LIQUIDITY_FVG_CE.md).
 
 See [Project status](docs/PROJECT_STATUS.md), [Roadmap](docs/ROADMAP.md), [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md), [Testing](docs/TESTING.md), and [Next session](docs/NEXT_SESSION.md).
 
@@ -32,14 +33,20 @@ MQL5/Include/PULSE75/AMDTypes.mqh         AMD state and evidence records
 MQL5/Include/PULSE75/AMDRangeDetector.mqh Confirmed-swing range and ATR calculations
 MQL5/Include/PULSE75/AMDStateMachine.mqh  Closed-bar AMD transitions
 MQL5/Include/PULSE75/AMDEngine.mqh        H4 M2/M4 integration facade
+MQL5/Include/PULSE75/M6Types.mqh         M6 records, states, config and identifiers
+MQL5/Include/PULSE75/LiquidityEngine.mqh Confirmed swing pools and sweep lifecycle
+MQL5/Include/PULSE75/FVGEngine.mqh       Three-candle FVG and CE lifecycle
+MQL5/Include/PULSE75/LiquidityFVGEngine.mqh Independent multi-timeframe M6 coordinator
 MQL5/Scripts/PULSE75_TestMarketData.mq5 Deterministic market-data helper tests
 MQL5/Scripts/PULSE75_TestRisk.mq5       Pure and live MT5 risk self-test; no orders
 MQL5/Scripts/PULSE75_TestMarketStructure.mq5 Deterministic M4 and M2 integration checks
 MQL5/Scripts/PULSE75_TestAMD.mq5         Deterministic M5 fixtures and integration check
+MQL5/Scripts/PULSE75_TestLiquidityFVG.mq5 Deterministic M6 fixtures; no orders
 MQL5/Scripts/PULSE75_ExportHistory.mq5  Separate MT5 history exporter
 MQL5/Scripts/PULSE75_DiagnoseM1Gaps.mq5 Independent M1 tick-gap diagnostic
 tools/validate_export.py                Offline CSV/page/checkpoint validator
 tests/test_validate_export.py            Validator regression fixtures
+tests/test_liquidity_fvg_reference.py     Independent M6 behavior oracle
 docs/                                     Project records and research
 ```
 

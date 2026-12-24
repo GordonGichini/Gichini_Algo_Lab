@@ -2,21 +2,28 @@
 
 ## First action
 
-Complete M5 release review on `feat/m5-amd-state-machine`, based on accepted M4 commit `6fefe87`. Supplied evidence includes the standalone 35/0 H4 self-test, user-reported successful EA MetaEditor compilation, H4 production startup/MTF snapshots with AMD UNKNOWN, and separate M15 closed-candle processing logs. No later H4 AMD transition or confirmed setup is evidenced. The compile transcript/counts were not supplied; this checkout has no retained MetaEditor or terminal executable under Wine for independent reproduction.
+Validate M6 on `feat/m6-liquidity-fvg-ce`, based on M5 release source commit `e03d77a`. The current source adds independent timeframe engines in `M6Types.mqh`, `LiquidityEngine.mqh`, `FVGEngine.mqh`, and `LiquidityFVGEngine.mqh`, integrates them into `Pulse75.mq5`, and provides `PULSE75_TestLiquidityFVG.mq5` plus an independent Python oracle. Do not change M2–M5 calculation logic.
 
-## M5 acceptance checklist
+## M6 validation checklist
 
-- In the active MT5 terminal choose **File → Open Data Folder**. Copy `MQL5/Experts/Pulse75.mq5` and all files under this repository's `MQL5/Include/PULSE75/` to the matching Data Folder paths. Copy `MQL5/Scripts/PULSE75_TestAMD.mq5` into `MQL5/Scripts/`.
-- Production EA compilation is user-reported successful. Preserve its distinction from the standalone test and request/record the exact compiler transcript and warning/error counts if available. Compile `PULSE75_TestAMD.mq5` separately with F7 if that source has changed since the reported 35/0 run.
-- Run `PULSE75_TestAMD` on `Volatility 75 Index` H4. A 35/0 run was supplied earlier; retain the fresh Experts log for this exact working-tree source.
-- The supplied M15 logs show a closed candle loaded at 07:15 and a new 07:30 candle detected at 10:30:00.183. Do not describe this as a confirmed AMD setup. Capture later H4 AMD processing only if additional state-transition evidence is required.
-- Scan source for order submission and position modification calls; review final diff and run the automated checks.
+1. In active MetaEditor, compile the current `Pulse75.mq5`; retained MetaEditor has already compiled the checked-out EA with 0 errors and 0 warnings.
+2. Attach the EA to `Volatility 75 Index` M15. Capture all five `PULSE75 M6 series status` lines, including each status/reason and replay count.
+3. Capture a `PULSE75 M6 candle` summary for each timeframe after a closed candle is processed, including `timestamp_gap_detected`. A processed candle with zero events is valid evidence; do not claim a sweep/FVG unless an event line appears.
+4. Keep the user-verified standalone 52/0 MQL self-test result distinct from production EA integration. Five-timeframe processing is not yet fully confirmed.
+5. Keep logs and `.ex5` binaries outside Git. Re-run Python tests, syntax compilation, and `git diff --check` after any fixes.
 
-The earlier M4 commit is the base accepted for this M5 branch per the user brief. Its base-commit documents retain a previous 79-check/10-failure report and do not include a corrected MT5 transcript; keep those evidence limits visible.
+Current evidence: Python suite passed 69 tests; syntax compilation passed. The user reports the corrected 52-check standalone MQL test passed with zero failures on V75 H4 in active MT5 on 2026-12-24 at 13:16:25. Production M6 initialization has been demonstrated on V75 M15; five-timeframe closed-candle processing remains unconfirmed.
 
-## Later work
+## M6 interpretation limits
 
-- Do not start M6 before production EA compilation and M15 runtime integration are evidenced and the seven omitted M5 source/test/research files are reviewed for staging.
-- M0 core export and controlled checkpoint/resume are complete. H1/M15/M1 expansion beyond 20,000 bars remains a separate history-coverage task; broker-wide completeness has not been established.
-- Keep M5's AMD labels as price-pattern hypotheses. Sensitivity and out-of-sample evaluation remain necessary before strategy use.
-- Keep compiled binaries, secrets, account details, logs, and raw market datasets out of Git.
+- BSL/SSL/EQH/EQL and sweeps are deterministic chart-price labels. They do not prove resting orders, stop runs, manipulation, or institutional intent.
+- FVG and CE events describe OHLC patterns, not fair value, an entry, or predictive edge. Same-candle lifecycle ordering is a reporting convention because OHLC does not reveal intrabar order.
+- All defaults are configurable engineering conventions, not optimized parameters. Sensitivity and out-of-sample validation remain necessary.
+- M0 history expansion beyond configured H1/M15/M1 caps remains outstanding; no broker-wide historical completeness has been established.
+- Do not start M7 until M6 has passed all automated, MetaEditor, MQL self-test and active-terminal integration gates.
+
+## Runtime evidence still needed
+
+- Capture explicit per-timeframe readiness evidence and closed-candle summaries, including M15.
+- Capture at least one accepted closed candle per timeframe with the new M6 processing summary and record counts. A summary with zero events is evidence of processing; no summary remains insufficient evidence.
+- Do not treat lack of event logs as evidence that no qualifying price pattern occurred, and do not claim a live sweep/FVG without the corresponding event record.

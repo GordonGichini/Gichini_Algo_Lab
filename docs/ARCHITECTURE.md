@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-`MQL5/Experts/Pulse75.mq5` is the signal-only EA entry point. It logs chart context and selected symbol properties, initializes the current chart bar time, and integrates the M2 market-data engine. It does not implement strategy rules, risk calculations, virtual positions, or broker orders. It remains independent from the exporter.
+`MQL5/Experts/Pulse75.mq5` is the signal-only EA entry point. It integrates M2 through M6 descriptive analysis modules. M6 remains under active implementation validation; no module submits broker orders or modifies positions. The exporter remains a separate script.
 
 ## M2 market-data engine — complete
 
@@ -57,6 +57,16 @@ Structural validity, retrieval status, and historical coverage are separate outp
 ## Deriv API research
 
 The public `active_symbols` smoke test matched `Volatility 75 Index` to API symbol `R_75`. Two 10-tick `ticks_history` calls advanced the `end` cursor without overlap. This is not a production ingestion pipeline or a continuity/completeness proof. Keep Deriv API and MT5 adapters separate until timestamp basis and instrument data are reconciled. See official [active symbols](https://developers.deriv.com/docs/data/active-symbols/), [ticks history](https://developers.deriv.com/docs/data/ticks-history/), [ticks](https://developers.deriv.com/docs/data/ticks/), and [API comparison](https://developers.deriv.com/comparison/ticks-history/).
+
+## M6 liquidity, FVG and CE — implementation in progress
+
+`M6Types.mqh` defines bounded record/event types. `LiquidityEngine.mqh` accepts confirmed M4 swings, clusters equal highs/lows within configured tick tolerance, and runs penetration/reclaim state. `FVGEngine.mqh` detects three contiguous closed-candle gaps, calculates the unrounded midpoint, and advances the directional lifecycle. `LiquidityFVGEngine.mqh` coordinates independent W1/D1/H4/H1/M15 instances from M2 cache/update records. M4 processes a candle before M6; M6 evaluates prior levels first and then admits same-candle M4 confirmations, so new levels cannot be swept on their confirmation bar. H4 events can carry the M5 AMD state as a read-only annotation.
+
+EA inputs expose equal-level tolerance, minimum cluster members, minimum sweep ticks, reclaim window, minimum FVG ticks, and bounded per-timeframe capacities. Defaults are one tick, two members, one tick, one subsequent closed candle, one tick, 128 levels and 256 FVGs. A timestamp discontinuity makes active/pending liquidity and active FVG state unavailable; no candles are synthesized. Terminal records are evicted oldest-first only when storage is full; if no terminal slot is available, a capacity event is emitted. Computations and events remain descriptive price-pattern hypotheses, not signal or execution instructions.
+
+The EA emits a status record for every supported timeframe when its M6 status changes, with readiness/reason, replayed bar count, last M6 cursor, and retained record counts. For each M2 closed-candle update accepted by M4 it emits one M6 summary with processing result, record counts, liquidity events, FVG transitions and capacity/data-gap warnings. The summary is not an event signal; zero events is a valid processed result. Startup replay remains silent as live event publication.
+
+`PULSE75_TestLiquidityFVG.mq5` exercises the production coordinator's shared feed core using a compile-time-only synthetic record seam (`PULSE75_M6_TESTING`). It does not maintain a second detector implementation. It contains 52 assertions; the user reports 52/0 execution on V75 H4 in active MT5 on 2026-12-24 at 13:16:25, with no signals or orders submitted. The previous 40-check run failed because one assertion counted an independent FVG formation as part of the target bearish FVG lifecycle; object-ID filtering corrected the test without changing production calculations. `tests/test_liquidity_fvg_reference.py` remains an independent Python oracle; the current Python suite passes 69 tests. Retained MetaEditor compiled the current EA and 52-check test with 0 errors and 0 warnings. Production initialization has been demonstrated on V75 M15, but complete five-timeframe closed-candle processing remains unconfirmed. Per-candle summaries include a timestamp-gap flag even when no active records require invalidation. See [M6 research](research/M6_LIQUIDITY_FVG_CE.md).
 
 ## Later components
 
